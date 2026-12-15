@@ -1,0 +1,37 @@
+# Default pipeline configuration for H&E-to-TF-Regulon Framework
+# Change `projects` to any TCGA project(s), e.g. ["TCGA-BRCA"], ["TCGA-KIRC"], ["TCGA-LUAD"]
+
+project_name: he2regulon
+discovery:
+  projects:
+    - TCGA-COAD
+    - TCGA-READ
+  slide_strategy: Diagnostic Slide
+  sample_type: Primary Tumor
+
+external:
+  cptac_projects:
+    - CPTAC-2
+    - CPTAC-3
+  primary_sites:
+    - Colon
+    - Rectosigmoid junction
+    - Rectum
+
+splits:
+  n_folds: 5
+  seed: 42
+  # Positive-control shortcut benchmark (Objective 2): intentionally confound class with Tissue Source Site
+  shortcut_confound_strength: 0.85
+
+regulons:
+  network: collectri
+  min_targets: 15
+  top_k_tfs: 100
+  log_transform: log2_tpm_plus_1
+  zscore_anchor: train_fold
+
+wsi:
+  patch_size: 256
+  target_mag: 20
+  encoder: uni_v1

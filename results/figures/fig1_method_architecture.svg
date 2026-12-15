@@ -1,0 +1,415 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810">
+<defs>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#475569"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7C3AED"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#2563EB"/></marker>
+  <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0D9488"/></marker>
+  <marker id="arr-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#D97706"/></marker>
+  <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#1E3A8A"/></marker>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#64748B"/></marker>
+  <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+</defs>
+<style>
+  text { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; fill: #0F172A; }
+  .hdr-stage { font-size: 16px; font-weight: 800; }
+  .hdr-sub { font-size: 14px; font-weight: 700; fill: #0F172A; }
+  .box-t { font-size: 12.2px; font-weight: 700; fill: #0F172A; }
+  .box-s { font-size: 10.8px; fill: #334155; }
+  .pill { font-size: 11px; font-weight: 700; }
+  .small-b { font-size: 10.6px; fill: #1E293B; }
+  .footnote { font-size: 12px; font-weight: 700; fill: #0F766E; }
+</style>
+<rect width="1440" height="810" fill="#FFFFFF"/>
+<rect x="26" y="26" width="512" height="184" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="42" y="51" class="hdr-sub">Stage 1A: Privileged Target Construction</text>
+<rect x="36" y="66" width="108" height="130" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="72" y="78" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="81" y="78" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="90" y="78" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="99" y="78" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="72" y="86" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="81" y="86" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="90" y="86" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="99" y="86" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="72" y="94" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="81" y="94" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="90" y="94" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="99" y="94" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="72" y="102" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="81" y="102" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="90" y="102" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="99" y="102" width="8" height="7" rx="1" fill="#93C5FD"/>
+<text x="90" y="132" text-anchor="middle" class="box-t">Bulk RNA-seq</text>
+<text x="90" y="147" text-anchor="middle" class="box-t">(~20k genes)</text>
+<text x="90" y="168" text-anchor="middle" class="box-s">log2(TPM+1)</text>
+<rect x="162" y="66" width="106" height="130" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<line x1="215" y1="82" x2="203" y2="94" stroke="#64748B" stroke-width="1.3"/>
+<line x1="215" y1="82" x2="227" y2="94" stroke="#64748B" stroke-width="1.3"/>
+<line x1="203" y1="94" x2="209" y2="106" stroke="#64748B" stroke-width="1.3"/>
+<line x1="227" y1="94" x2="209" y2="106" stroke="#64748B" stroke-width="1.3"/>
+<line x1="227" y1="94" x2="223" y2="106" stroke="#64748B" stroke-width="1.3"/>
+<line x1="215" y1="82" x2="209" y2="106" stroke="#64748B" stroke-width="1.3"/>
+<circle cx="215" cy="82" r="4" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="203" cy="94" r="4" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="227" cy="94" r="4" fill="#6366F1" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="209" cy="106" r="4" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="223" cy="106" r="4" fill="#EF4444" stroke="#FFFFFF" stroke-width="1"/>
+<text x="215" y="132" text-anchor="middle" class="box-t">Prior GRN</text>
+<text x="215" y="147" text-anchor="middle" class="box-t">(CollecTRI /</text>
+<text x="215" y="162" text-anchor="middle" class="box-t">DoRothEA)</text>
+<rect x="284" y="66" width="108" height="130" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="312" y="80" width="26" height="4.5" rx="1.5" fill="#64748B" fill-opacity="0.75"/>
+<rect x="312" y="87" width="20" height="4.5" rx="1.5" fill="#64748B" fill-opacity="0.75"/>
+<rect x="312" y="94" width="15" height="4.5" rx="1.5" fill="#64748B" fill-opacity="0.75"/>
+<rect x="312" y="101" width="10" height="4.5" rx="1.5" fill="#64748B" fill-opacity="0.75"/>
+<line x1="342" y1="106" x2="364" y2="82" stroke="#2563EB" stroke-width="1.8"/>
+<circle cx="345" cy="102" r="2.2" fill="#0D9488"/>
+<circle cx="350" cy="97" r="2.2" fill="#0D9488"/>
+<circle cx="356" cy="91" r="2.2" fill="#0D9488"/>
+<circle cx="361" cy="86" r="2.2" fill="#0D9488"/>
+<text x="338" y="132" text-anchor="middle" class="box-t">Intra-Patient</text>
+<text x="338" y="147" text-anchor="middle" class="box-t">Rank-ULM</text>
+<text x="338" y="168" text-anchor="middle" class="box-s">Single-Sample</text>
+<rect x="408" y="66" width="120" height="130" rx="8" fill="#FFFFFF" stroke="#A78BFA" stroke-width="1.4"/>
+<rect x="450" y="78" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="459" y="78" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="468" y="78" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="477" y="78" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="450" y="86" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="459" y="86" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="468" y="86" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="477" y="86" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="450" y="94" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="459" y="94" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="468" y="94" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="477" y="94" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="450" y="102" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="459" y="102" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="468" y="102" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="477" y="102" width="8" height="7" rx="1" fill="#93C5FD"/>
+<text x="468" y="132" text-anchor="middle" class="box-t">Candidate TFs</text>
+<text x="468" y="147" text-anchor="middle" class="box-t">(R) &amp; Nulls</text>
+<text x="468" y="168" text-anchor="middle" class="box-s">100 TFs, 50 Seeds</text>
+<text x="153" y="128" text-anchor="middle" class="hdr-sub" fill="#475569">+</text>
+<line x1="269" y1="124" x2="281" y2="124" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+<line x1="393" y1="124" x2="405" y2="124" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+<rect x="26" y="534" width="512" height="180" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="42" y="559" class="hdr-sub">Stage 1B: Visual Feature Extraction</text>
+<rect x="36" y="572" width="98" height="128" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="66" y="584" width="38" height="34" rx="4" fill="#F5D0FE" stroke="#A21CAF" stroke-width="1.1"/>
+<circle cx="75.5" cy="594.2" r="4.5" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="75.5" cy="594.2" r="1.9" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="90.7" cy="593.5" r="5" fill="#9333EA" fill-opacity="0.55"/>
+<circle cx="90.7" cy="593.5" r="2.1" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="83.1" cy="605.1" r="5.5" fill="#A855F7" fill-opacity="0.55"/>
+<circle cx="83.1" cy="605.1" r="2.3" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="94.5" cy="608.5" r="4" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="94.5" cy="608.5" r="1.7" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="74.4" cy="609.5" r="3.8" fill="#7E22CE" fill-opacity="0.55"/>
+<circle cx="74.4" cy="609.5" r="1.6" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="86.9" cy="598.3" r="3.5" fill="#E879F9" fill-opacity="0.55"/>
+<circle cx="86.9" cy="598.3" r="1.5" fill="#581C87" fill-opacity="0.75"/>
+<text x="85" y="640" text-anchor="middle" class="box-t">H&amp;E WSI</text>
+<text x="85" y="655" text-anchor="middle" class="box-t">Patches</text>
+<text x="85" y="676" text-anchor="middle" class="box-s">256×256, 20×</text>
+<rect x="150" y="572" width="124" height="128" rx="8" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.6"/>
+<line x1="192" y1="598" x2="192" y2="586" stroke="#0284C7" stroke-width="1.4"/>
+<line x1="187" y1="595" x2="197" y2="589" stroke="#0284C7" stroke-width="1.4"/>
+<line x1="187" y1="589" x2="197" y2="595" stroke="#0284C7" stroke-width="1.4"/>
+<line x1="206" y1="590" x2="219" y2="588" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="590" x2="219" y2="596" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="590" x2="219" y2="604" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="590" x2="219" y2="612" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="600" x2="219" y2="588" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="600" x2="219" y2="596" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="600" x2="219" y2="604" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="600" x2="219" y2="612" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="610" x2="219" y2="588" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="610" x2="219" y2="596" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="610" x2="219" y2="604" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="206" y1="610" x2="219" y2="612" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="588" x2="232" y2="594" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="588" x2="232" y2="606" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="596" x2="232" y2="594" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="596" x2="232" y2="606" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="604" x2="232" y2="594" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="604" x2="232" y2="606" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="612" x2="232" y2="594" stroke="#94A3B8" stroke-width="0.9"/>
+<line x1="219" y1="612" x2="232" y2="606" stroke="#94A3B8" stroke-width="0.9"/>
+<circle cx="206" cy="590" r="2.7" fill="#38BDF8"/>
+<circle cx="206" cy="600" r="2.7" fill="#38BDF8"/>
+<circle cx="206" cy="610" r="2.7" fill="#38BDF8"/>
+<circle cx="219" cy="588" r="2.7" fill="#2563EB"/>
+<circle cx="219" cy="596" r="2.7" fill="#2563EB"/>
+<circle cx="219" cy="604" r="2.7" fill="#2563EB"/>
+<circle cx="219" cy="612" r="2.7" fill="#2563EB"/>
+<circle cx="232" cy="594" r="2.7" fill="#1E3A8A"/>
+<circle cx="232" cy="606" r="2.7" fill="#1E3A8A"/>
+<text x="212" y="638" text-anchor="middle" class="box-t">Frozen Foundation</text>
+<text x="212" y="653" text-anchor="middle" class="box-t">Model (UNI)</text>
+<text x="212" y="676" text-anchor="middle" class="pill" style="fill:#1D4ED8">Patch Bag Bᵢ</text>
+<rect x="290" y="572" width="116" height="128" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="330" y="584" width="8.5" height="7.5" fill="#1E3A8A"/>
+<rect x="339" y="584" width="8.5" height="7.5" fill="#2563EB"/>
+<rect x="348" y="584" width="8.5" height="7.5" fill="#60A5FA"/>
+<rect x="357" y="584" width="8.5" height="7.5" fill="#2563EB"/>
+<rect x="330" y="592" width="8.5" height="7.5" fill="#2563EB"/>
+<rect x="339" y="592" width="8.5" height="7.5" fill="#FDE047"/>
+<rect x="348" y="592" width="8.5" height="7.5" fill="#F97316"/>
+<rect x="357" y="592" width="8.5" height="7.5" fill="#60A5FA"/>
+<rect x="330" y="600" width="8.5" height="7.5" fill="#60A5FA"/>
+<rect x="339" y="600" width="8.5" height="7.5" fill="#F97316"/>
+<rect x="348" y="600" width="8.5" height="7.5" fill="#FDE047"/>
+<rect x="357" y="600" width="8.5" height="7.5" fill="#38BDF8"/>
+<rect x="330" y="608" width="8.5" height="7.5" fill="#1E3A8A"/>
+<rect x="339" y="608" width="8.5" height="7.5" fill="#60A5FA"/>
+<rect x="348" y="608" width="8.5" height="7.5" fill="#38BDF8"/>
+<rect x="357" y="608" width="8.5" height="7.5" fill="#2563EB"/>
+<rect x="330" y="584" width="36" height="32" fill="none" stroke="#334155" stroke-width="1"/>
+<text x="348" y="638" text-anchor="middle" class="box-t">RNA-Supervised</text>
+<text x="348" y="653" text-anchor="middle" class="box-t">Attention MIL</text>
+<text x="348" y="676" text-anchor="middle" class="box-s">g<tspan baseline-shift="sub" font-size="78%">θ</tspan>(B<tspan baseline-shift="sub" font-size="78%">i</tspan>) → z<tspan baseline-shift="sub" font-size="78%">i</tspan></text>
+<rect x="422" y="572" width="106" height="128" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.4"/>
+<line x1="455" y1="614" x2="495" y2="614" stroke="#334155" stroke-width="1.3"/>
+<line x1="455" y1="586" x2="455" y2="614" stroke="#334155" stroke-width="1.3"/>
+<rect x="459" y="600" width="6.5" height="14" rx="1" fill="#60A5FA"/>
+<rect x="468" y="588" width="6.5" height="26" rx="1" fill="#2563EB"/>
+<rect x="477" y="604" width="6.5" height="10" rx="1" fill="#93C5FD"/>
+<rect x="486" y="592" width="6.5" height="22" rx="1" fill="#7C3AED"/>
+<text x="475" y="638" text-anchor="middle" class="box-t">Predicted</text>
+<text x="475" y="653" text-anchor="middle" class="box-t">Proxies (R̂)</text>
+<text x="475" y="676" text-anchor="middle" class="box-s">φ<tspan baseline-shift="sub" font-size="78%">ψ</tspan>(z<tspan baseline-shift="sub" font-size="78%">i</tspan>)</text>
+<line x1="135" y1="630" x2="147" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+<line x1="275" y1="630" x2="287" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+<line x1="407" y1="630" x2="419" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+<rect x="384" y="272" width="314" height="212" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="541.0" y="300" text-anchor="middle" class="hdr-sub">Core Shared Bottleneck:</text>
+<text x="541.0" y="318" text-anchor="middle" class="hdr-sub">Reliable TF Regulon Space (R / R̂)</text>
+<rect x="236" y="350" width="156" height="50" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2"/>
+<text x="314" y="371" text-anchor="middle" class="box-s" style="fill:#1E293B">Inner-CV Selection</text>
+<text x="314" y="386" text-anchor="middle" class="box-s" style="fill:#1E293B">(r &gt; 0.30, Train Only)</text>
+<rect x="410.0" y="338" width="23.8" height="19" rx="3" fill="#2563EB"/>
+<rect x="436.2" y="338" width="23.8" height="19" rx="3" fill="#3B82F6"/>
+<rect x="462.4" y="338" width="23.8" height="19" rx="3" fill="#0D9488"/>
+<rect x="488.6" y="338" width="23.8" height="19" rx="3" fill="#14B8A6"/>
+<rect x="514.8" y="338" width="23.8" height="19" rx="3" fill="#F97316"/>
+<rect x="541.0" y="338" width="23.8" height="19" rx="3" fill="#FB923C"/>
+<rect x="567.2" y="338" width="23.8" height="19" rx="3" fill="#7C3AED"/>
+<rect x="593.4" y="338" width="23.8" height="19" rx="3" fill="#A855F7"/>
+<rect x="619.6" y="338" width="23.8" height="19" rx="3" fill="#0EA5E9"/>
+<rect x="645.8" y="338" width="23.8" height="19" rx="3" fill="#EF4444"/>
+<text x="541.0" y="381" text-anchor="middle" class="box-t">Active TFs + 20 Modules (Complete Linkage)</text>
+<text x="541.0" y="400" text-anchor="middle" class="box-s">MYC, STAT1, IRF1, HNF4A, CTNNB1...</text>
+<circle cx="412" cy="426.5" r="4.5" fill="#2563EB"/>
+<text x="422" y="430" class="small-b">Proliferation</text>
+<circle cx="546" cy="426.5" r="4.5" fill="#0D9488"/>
+<text x="556" y="430" class="small-b">Wnt / Lineage</text>
+<circle cx="412" cy="448.5" r="4.5" fill="#F97316"/>
+<text x="422" y="452" class="small-b">Interferon / Immune</text>
+<circle cx="546" cy="448.5" r="4.5" fill="#7C3AED"/>
+<text x="556" y="452" class="small-b">TGF-β / ER Stress</text>
+<path d="M528,131 L580,131 Q594,131 594,145 L594,268" fill="none" stroke="#7C3AED" stroke-width="3.2" stroke-dasharray="7,5" marker-end="url(#arr-purple)"/>
+<text x="664" y="168" text-anchor="middle" class="pill" style="fill:#6D28D9">Privileged Supervision</text>
+<text x="664" y="183" text-anchor="middle" class="pill" style="fill:#6D28D9">(Train Only)</text>
+<path d="M528,630 L542,630 Q554,630 554,616 L554,488" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#arr-blue)"/>
+<text x="774" y="40" class="hdr-stage" style="fill:#0F766E">Stage 2: Composition-Adjusted Validation Gate</text>
+<rect x="774" y="54" width="198" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+<circle cx="840" cy="78" r="7" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.2"/>
+<circle cx="840" cy="78" r="3" fill="#6D28D9"/>
+<circle cx="854" cy="76" r="5.5" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.2"/>
+<circle cx="854" cy="76" r="2.2" fill="#0369A1"/>
+<circle cx="847" cy="91" r="6" fill="#FECDD3" stroke="#E11D48" stroke-width="1.2"/>
+<circle cx="847" cy="91" r="2.5" fill="#BE123C"/>
+<text x="867" y="87" class="box-t" fill="#64748B">+</text>
+<rect x="878" y="67" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="887" y="67" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="896" y="67" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="905" y="67" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="878" y="75" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="887" y="75" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="896" y="75" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="905" y="75" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="878" y="83" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="887" y="83" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="896" y="83" width="8" height="7" rx="1" fill="#FCA5A5"/>
+<rect x="905" y="83" width="8" height="7" rx="1" fill="#93C5FD"/>
+<rect x="878" y="91" width="8" height="7" rx="1" fill="#3B82F6"/>
+<rect x="887" y="91" width="8" height="7" rx="1" fill="#E2E8F0"/>
+<rect x="896" y="91" width="8" height="7" rx="1" fill="#EF4444"/>
+<rect x="905" y="91" width="8" height="7" rx="1" fill="#93C5FD"/>
+<text x="873" y="122" text-anchor="middle" class="box-t">Linear &amp; Nonlinear Nulls</text>
+<text x="873" y="142" text-anchor="middle" class="box-s">Ridge + GBDT: CellViT,</text>
+<text x="873" y="157" text-anchor="middle" class="box-s">BayesPrism / CIBERSORTx,</text>
+<text x="873" y="172" text-anchor="middle" class="box-s">Site, Grade &amp; Purity</text>
+<rect x="996" y="54" width="196" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+<line x1="1056" y1="96" x2="1094" y2="96" stroke="#334155" stroke-width="1.3"/>
+<line x1="1056" y1="68" x2="1056" y2="96" stroke="#334155" stroke-width="1.3"/>
+<rect x="1061" y="84" width="8" height="12" fill="#94A3B8"/>
+<rect x="1072" y="80" width="8" height="16" fill="#F59E0B"/>
+<rect x="1083" y="71" width="8" height="25" fill="#0D9488"/>
+<text x="1102" y="80" class="pill" fill="#0F766E">ΔR²</text>
+<polyline points="1101,93 1111,88 1119,91 1130,82" fill="none" stroke="#0D9488" stroke-width="2"/>
+<text x="1094" y="122" text-anchor="middle" class="box-t">OOF ΔR², Within-Class r</text>
+<text x="1094" y="137" text-anchor="middle" class="box-t">&amp; Matched Pairs</text>
+<text x="1094" y="159" text-anchor="middle" class="box-s">Per-Fold &amp; 95% CIs</text>
+<text x="1094" y="174" text-anchor="middle" class="box-s">BH-FDR q &lt; 0.05</text>
+<rect x="1216" y="54" width="198" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+<rect x="1282" y="66" width="36" height="32" rx="4" fill="#F5D0FE" stroke="#A21CAF" stroke-width="1.1"/>
+<circle cx="1291.0" cy="75.6" r="4.5" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="1291.0" cy="75.6" r="1.9" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1305.4" cy="75.0" r="5" fill="#9333EA" fill-opacity="0.55"/>
+<circle cx="1305.4" cy="75.0" r="2.1" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1298.2" cy="85.8" r="5.5" fill="#A855F7" fill-opacity="0.55"/>
+<circle cx="1298.2" cy="85.8" r="2.3" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1309.0" cy="89.0" r="4" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="1309.0" cy="89.0" r="1.7" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1289.9" cy="90.0" r="3.8" fill="#7E22CE" fill-opacity="0.55"/>
+<circle cx="1289.9" cy="90.0" r="1.6" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1301.8" cy="79.4" r="3.5" fill="#E879F9" fill-opacity="0.55"/>
+<circle cx="1301.8" cy="79.4" r="1.5" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="1290" cy="73" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1300" cy="73" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1310" cy="73" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1290" cy="82" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1300" cy="82" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1310" cy="82" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1290" cy="91" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1300" cy="91" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1310" cy="91" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
+<circle cx="1334" cy="79" r="9" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+<circle cx="1332" cy="77" r="2.2" fill="#0D9488"/>
+<circle cx="1337" cy="81" r="2.2" fill="#EC4899"/>
+<line x1="1340.5" y1="85.5" x2="1347" y2="92" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round"/>
+<text x="1315" y="122" text-anchor="middle" class="box-t">Resolution-Matched ST</text>
+<text x="1315" y="142" text-anchor="middle" class="box-s">HEST-1k / Visium HD</text>
+<text x="1315" y="157" text-anchor="middle" class="box-s">128 μm Tumor Patches,</text>
+<text x="1315" y="172" text-anchor="middle" class="box-s">Spatial Perm. Control</text>
+<line x1="973" y1="128" x2="993" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+<line x1="1193" y1="128" x2="1213" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+<text x="1094" y="226" text-anchor="middle" class="footnote">Biological Go/No-Go Gate: Morphological Signal Beyond Estimated Tissue Composition</text>
+<path d="M698,326 L730,326 Q742,326 742,314 L742,140 Q742,128 754,128 L771,128" fill="none" stroke="#0D9488" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3: Label-Conditioned &amp; Counterfactual Post-Hoc Audit</text>
+<rect x="774" y="282" width="182" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
+<line x1="827" y1="326" x2="861" y2="326" stroke="#475569" stroke-width="1.2"/>
+<line x1="827" y1="298" x2="827" y2="326" stroke="#475569" stroke-width="1.2"/>
+<line x1="830" y1="323" x2="858" y2="301" stroke="#D97706" stroke-width="1.6"/>
+<circle cx="833" cy="320" r="2" fill="#B45309"/>
+<circle cx="838" cy="316" r="2" fill="#B45309"/>
+<circle cx="841" cy="318" r="2" fill="#B45309"/>
+<circle cx="846" cy="311" r="2" fill="#B45309"/>
+<circle cx="850" cy="307" r="2" fill="#B45309"/>
+<circle cx="855" cy="304" r="2" fill="#B45309"/>
+<line x1="869" y1="326" x2="903" y2="326" stroke="#475569" stroke-width="1.2"/>
+<line x1="869" y1="298" x2="869" y2="326" stroke="#475569" stroke-width="1.2"/>
+<line x1="873" y1="318" x2="899" y2="304" stroke="#DC2626" stroke-width="1.5"/>
+<line x1="873" y1="323" x2="899" y2="312" stroke="#2563EB" stroke-width="1.5"/>
+<text x="865" y="352" text-anchor="middle" class="box-t">Global (ρ<tspan baseline-shift="sub" font-size="78%">audit</tspan>) &amp;</text>
+<text x="865" y="368" text-anchor="middle" class="box-t">Conditioned Audit</text>
+<text x="865" y="388" text-anchor="middle" class="box-s">corr(r<tspan baseline-shift="sub" font-size="78%">k</tspan>, s | y, site, c)</text>
+<text x="865" y="405" text-anchor="middle" class="box-s">Separate MSI-H &amp; MSS,</text>
+<text x="865" y="420" text-anchor="middle" class="box-s">95% Bootstrap CIs</text>
+<rect x="980" y="282" width="224" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
+<text x="1092" y="306" text-anchor="middle" class="box-t">Calibration &amp; Counterfactuals</text>
+<line x1="992" y1="316" x2="1192" y2="316" stroke="#FDBA74" stroke-width="1"/>
+<circle cx="998" cy="334.5" r="4" fill="#64748B"/>
+<text x="1008" y="338" class="box-t" style="font-size:11.4px">Negative (~0):</text>
+<text x="1008" y="353" class="box-s" style="font-size:10.5px">Permuted &amp; Site-Only (TSS)</text>
+<circle cx="998" cy="370.5" r="4" fill="#DC2626"/>
+<text x="1008" y="374" class="box-t" style="font-size:11.4px">Counterfactual:</text>
+<text x="1008" y="389" class="box-s" style="font-size:10.5px">Inject / Remove / Reverse</text>
+<circle cx="998" cy="406.5" r="4" fill="#0D9488"/>
+<text x="1008" y="410" class="box-t" style="font-size:11.4px">Controls:</text>
+<text x="1008" y="425" class="box-s" style="font-size:10.5px">Matched-AUROC &amp; Oracle</text>
+<rect x="1228" y="282" width="186" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
+<line x1="1321" y1="298" x2="1321" y2="326" stroke="#475569" stroke-width="1.4" stroke-dasharray="2,2"/>
+<rect x="1297" y="301" width="21" height="6" rx="1.5" fill="#2563EB"/>
+<rect x="1306" y="310" width="12" height="6" rx="1.5" fill="#60A5FA"/>
+<rect x="1324" y="306" width="22" height="6" rx="1.5" fill="#EA580C"/>
+<rect x="1324" y="316" width="14" height="6" rx="1.5" fill="#FB923C"/>
+<text x="1321" y="352" text-anchor="middle" class="box-t">Error Dissection</text>
+<text x="1321" y="374" text-anchor="middle" class="box-s">Visual Errors (m &gt; 0)</text>
+<text x="1321" y="389" text-anchor="middle" class="box-s">vs.</text>
+<text x="1321" y="404" text-anchor="middle" class="box-s">Molecular Discordance</text>
+<text x="1321" y="419" text-anchor="middle" class="box-s">(m ≤ 0)</text>
+<line x1="957" y1="362" x2="977" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
+<line x1="1205" y1="362" x2="1225" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
+<line x1="698" y1="362" x2="771" y2="362" stroke="#D97706" stroke-width="3.2" marker-end="url(#arr-orange)"/>
+<rect x="576" y="566" width="146" height="118" rx="9" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4" filter="url(#shadow)"/>
+<rect x="630" y="578" width="38" height="32" rx="4" fill="#F5D0FE" stroke="#A21CAF" stroke-width="1.1"/>
+<circle cx="639.5" cy="587.6" r="4.5" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="639.5" cy="587.6" r="1.9" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="654.7" cy="587.0" r="5" fill="#9333EA" fill-opacity="0.55"/>
+<circle cx="654.7" cy="587.0" r="2.1" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="647.1" cy="597.8" r="5.5" fill="#A855F7" fill-opacity="0.55"/>
+<circle cx="647.1" cy="597.8" r="2.3" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="658.5" cy="601.0" r="4" fill="#C026D3" fill-opacity="0.55"/>
+<circle cx="658.5" cy="601.0" r="1.7" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="638.4" cy="602.0" r="3.8" fill="#7E22CE" fill-opacity="0.55"/>
+<circle cx="638.4" cy="602.0" r="1.6" fill="#581C87" fill-opacity="0.75"/>
+<circle cx="650.9" cy="591.4" r="3.5" fill="#E879F9" fill-opacity="0.55"/>
+<circle cx="650.9" cy="591.4" r="1.5" fill="#581C87" fill-opacity="0.75"/>
+<text x="649.0" y="631" text-anchor="middle" class="box-t">Independent Frozen</text>
+<text x="649.0" y="646" text-anchor="middle" class="box-t">Black-Box Classifiers</text>
+<text x="649.0" y="665" text-anchor="middle" class="box-s">(ABMIL / CLAM)</text>
+<text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 4: Regulon-Governed Classifier &amp; Zero-Shot Test</text>
+<rect x="774" y="508" width="248" height="110" rx="10" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="898" y="532" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Primary: Cross-Fitted Linear</text>
+<text x="898" y="548" text-anchor="middle" class="box-t" style="fill:#1E3A8A">TF-Only CBM (Ŷ = W·R̂)</text>
+<rect x="786" y="560" width="224" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+<circle cx="801" cy="584" r="7.5" fill="#1E3A8A"/>
+<polyline points="797,584 800,587 805.5,580.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="816" y="579" text-anchor="start" class="box-s" style="fill:#1E293B">Measured-RNA Substitution</text>
+<text x="816" y="594" text-anchor="start" class="box-s" style="fill:#1E293B">Non-Inferiority &amp; Boot. &gt;90%</text>
+<rect x="774" y="634" width="248" height="86" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4"/>
+<line x1="790" y1="654" x2="790" y2="686" stroke="#475569" stroke-width="1.8"/>
+<line x1="783" y1="686" x2="816" y2="686" stroke="#475569" stroke-width="1.8"/>
+<rect x="790" y="678" width="8" height="8" fill="none" stroke="#475569" stroke-width="1.2"/>
+<text x="799" y="668" class="pill" style="fill:#475569;font-size:10.5px">L<tspan baseline-shift="sub" font-size="78%">orth</tspan></text>
+<text x="926" y="659" text-anchor="middle" class="box-t" style="fill:#334155">Secondary Extension:</text>
+<text x="926" y="676" text-anchor="middle" class="box-t" style="fill:#334155">Constrained Residual g<tspan baseline-shift="sub" font-size="78%">res</tspan>(B<tspan baseline-shift="sub" font-size="78%">i</tspan>)</text>
+<text x="922" y="702" text-anchor="middle" class="box-s">Low-Capacity MIL + Shapley Share</text>
+<rect x="1056" y="542" width="168" height="144" rx="10" fill="#F8FAFC" stroke="#1E3A8A" stroke-width="1.5"/>
+<circle cx="1118" cy="563" r="4.5" fill="#1E3A8A"/>
+<line x1="1118" y1="567.5" x2="1110" y2="578" stroke="#475569" stroke-width="1.3"/>
+<line x1="1118" y1="567.5" x2="1126" y2="578" stroke="#475569" stroke-width="1.3"/>
+<circle cx="1110" cy="580" r="4" fill="#DC2626"/>
+<circle cx="1126" cy="580" r="4" fill="#2563EB"/>
+<line x1="1156" y1="558" x2="1156" y2="586" stroke="#334155" stroke-width="1.2"/>
+<rect x="1157.5" y="560" width="18" height="4.8" rx="1" fill="#DC2626"/>
+<rect x="1157.5" y="567" width="12" height="4.8" rx="1" fill="#EF4444"/>
+<rect x="1142" y="574" width="12.5" height="4.8" rx="1" fill="#3B82F6"/>
+<rect x="1136" y="581" width="18.5" height="4.8" rx="1" fill="#1D4ED8"/>
+<text x="1140" y="612" text-anchor="middle" class="box-t">Clinical Prediction (Ŷ)</text>
+<text x="1140" y="628" text-anchor="middle" class="box-t">+ TF / Module</text>
+<text x="1140" y="644" text-anchor="middle" class="box-t">Attributions</text>
+<text x="1140" y="668" text-anchor="middle" class="box-s">MSI-H / Stage + Partial Flag</text>
+<rect x="1250" y="542" width="164" height="144" rx="10" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="1.5"/>
+<circle cx="1311" cy="572" r="13" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="1.5"/>
+<ellipse cx="1311" cy="572" rx="6" ry="13" fill="none" stroke="#3B82F6" stroke-width="1.1"/>
+<line x1="1298" y1="572" x2="1324" y2="572" stroke="#3B82F6" stroke-width="1.1"/>
+<path d="M1300,566 Q1311,569 1322,566" fill="none" stroke="#3B82F6" stroke-width="0.9"/>
+<path d="M1300,578 Q1311,575 1322,578" fill="none" stroke="#3B82F6" stroke-width="0.9"/>
+<line x1="1327" y1="572" x2="1338" y2="572" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+<rect x="1343" y="564" width="24" height="22" rx="2" fill="#F8FAFC" stroke="#1E3A8A" stroke-width="1.4"/>
+<rect x="1352" y="568" width="6" height="2" fill="#DC2626"/>
+<rect x="1354" y="566" width="2" height="6" fill="#DC2626"/>
+<rect x="1347" y="575" width="4" height="4" fill="#93C5FD"/>
+<rect x="1359" y="575" width="4" height="4" fill="#93C5FD"/>
+<rect x="1353" y="579" width="4" height="7" fill="#1E3A8A"/>
+<circle cx="1367" cy="564" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="1.2"/>
+<polyline points="1364,564 1366.2,566.3 1370.2,561.8" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1332" y="612" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Zero-Shot Visual Test</text>
+<text x="1332" y="628" text-anchor="middle" class="box-t" style="fill:#1E3A8A">(CPTAC-2)</text>
+<text x="1332" y="652" text-anchor="middle" class="box-s">H&amp;E-Only, Frozen</text>
+<text x="1332" y="667" text-anchor="middle" class="box-s">FFPE / Frozen Stratified</text>
+<path d="M1022,563 L1036,563 Q1042,563 1042,570 L1042,598 Q1042,604 1048,604 L1053,604" fill="none" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>
+<path d="M1022,677 L1036,677 Q1042,677 1042,670 L1042,630 Q1042,624 1048,624 L1053,624" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#arr-gray)"/>
+<line x1="1225" y1="614" x2="1247" y2="614" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>
+<path d="M698,440 L726,440 Q738,440 738,452 L738,551 Q738,563 750,563 L771,563" fill="none" stroke="#1E3A8A" stroke-width="3.2" marker-end="url(#arr-navy)"/>
+<path d="M222,700 L222,724 Q222,732 230,732 L552,732 Q560,732 560,724 L560,633 Q560,625 568,625 L573,625" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#arr-slate)"/>
+<path d="M649,566 L649,514 Q649,506 657,506 L728,506" fill="none" stroke="#475569" stroke-width="2.0"/>
+<path d="M748,506 L756,506 Q764,506 764,498 L764,418 Q764,410 771,410" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#arr-slate)"/>
+<path d="M728,506 Q738,496 748,506" fill="none" stroke="#475569" stroke-width="2.0"/>
+<path d="M202,700 L202,756 Q202,764 210,764 L750,764 Q758,764 758,756 L758,677 Q758,677 771,677" fill="none" stroke="#64748B" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arr-gray)"/>
+<text x="480" y="784" text-anchor="middle" class="pill" style="fill:#334155">Independent Residual Path Directly from Patch Bag B<tspan baseline-shift="sub" font-size="78%">i</tspan> (Bypasses Stage 1B MIL)</text>
+</svg>

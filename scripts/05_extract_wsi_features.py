@@ -1,0 +1,251 @@
+"""Stage 0c (GPU / 64-bit Python): Batch-streaming WSI -> Foundation Model Patch Embeddings (.h5).
+
+Designed so you NEVER store 328 GB of raw .svs slides on disk:
+  For each slide (resumable, skips already-extracted .h5 files):
+    1. Downloads the raw WSI (.svs from GDC for TCGA, or DICOM SM via idc-index for CPTAC) into a temp folder.
+    2. Segments foreground tissue via Otsu thresholding on thumbnail (removing background/pen artifacts).
+    3. Tiles non-overlapping 256x256 patches at 20x equivalent magnification (~0.5 um/px).
+    4. Encodes patches on GPU using a frozen pathology foundation model (e.g., UNI via timm/HF) or ResNet/ConvNeXt fallback.
+    5. Saves compact float16 embeddings + (x, y) coordinates to data/features/<tag>/<patient_id>.h5 (~2-10 MB/slide).
+    6. Immediately deletes the temporary raw WSI file (unless --keep-raw is set).
+
+Requirements (64-bit Linux/Windows GPU or Google Colab):
+  pip install torch torchvision timm h5py openslide-python pillow numpy tqdm
+  # For CPTAC DICOM WSIs: pip install idc-index wsidicom
+  # For UNI (gated HF model): huggingface-cli login
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import shutil
+import tempfile
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from tqdm import tqdm
+
+GDC_DATA_URL = "https://api.gdc.cancer.gov/data/{file_id}"
+
+
+def load_encoder(encoder_name: str, device: str):
+    """Load frozen patch encoder + preprocessing transform."""
+    import timm
+    import torch
+    from torchvision import transforms
+
+    if encoder_name == "uni":
+        # Requires Hugging Face access to MahmoodLab/UNI
+        model = timm.create_model(
+            "hf-hub:MahmoodLab/uni",
+            pretrained=True,
+            init_values=1e-5,
+            dynamic_img_size=True,
+        )
+        embed_dim = 1024
+        mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+        img_size = 224
+    elif encoder_name == "uni2":
+        model = timm.create_model(
+            "hf-hub:MahmoodLab/UNI2-h",
+            pretrained=True,
+            num_classes=0,
+            dynamic_img_size=True,
+        )
+        embed_dim = 1536
+        mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+        img_size = 224
+    elif encoder_name == "ctranspath_fallback":
+        # Open, non-gated ImageNet ConvNeXt-Base baseline for fast smoke testing without HF token
+        model = timm.create_model("convnext_base.fb_in22k_ft_in1k", pretrained=True, num_classes=0)
+        embed_dim = 1024
+        mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+        img_size = 224
+    else:
+        raise ValueError(f"Unsupported encoder: {encoder_name}")
+
+    model.eval().to(device)
+    for p in model.parameters():
+        p.requires_grad_(False)
+
+    tfm = transforms.Compose(
+        [
+            transforms.Resize((img_size, img_size)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=mean, std=std),
+        ]
+    )
+    return model, tfm, embed_dim
+
+
+def find_tissue_coords(
+    slide: Any,
+    patch_size: int = 256,
+    target_mpp: float = 0.5,
+    tissue_thresh: float = 0.25,
+    max_patches: int = 4000,
+) -> tuple[list[tuple[int, int]], int, float]:
+    """Identify foreground tissue patch coordinates at ~20x (0.5 um/px)."""
+    w0, h0 = slide.dimensions
+    mpp_x = float(slide.properties.get("openslide.mpp-x", 0.25))
+    scale = max(1.0, target_mpp / mpp_x)
+    step0 = int(round(patch_size * scale))
+
+    # Build lightweight thumbnail for foreground masking
+    thumb_scale = 32
+    tw, th = max(1, w0 // thumb_scale), max(1, h0 // thumb_scale)
+    thumb = np.asarray(slide.get_thumbnail((tw, th)).convert("RGB"))
+
+    # Simple HSV-like saturation + brightness filter (keeps H&E tissue, drops white background & black ink)
+    r, g, b = thumb[..., 0].astype(np.float32), thumb[..., 1].astype(np.float32), thumb[..., 2].astype(np.float32)
+    gray = 0.299 * r + 0.587 * g + 0.114 * b
+    sat = (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)) / np.maximum(
+        np.maximum(np.maximum(r, g), b), 1.0
+    )
+    tissue_mask = (gray < 220.0) & (gray > 25.0) & (sat > 0.05)
+
+    coords: list[tuple[int, int]] = []
+    for y0 in range(0, h0 - step0 + 1, step0):
+        ty1 = int(y0 * th / h0)
+        ty2 = max(ty1 + 1, int((y0 + step0) * th / h0))
+        for x0 in range(0, w0 - step0 + 1, step0):
+            tx1 = int(x0 * tw / w0)
+            tx2 = max(tx1 + 1, int((x0 + step0) * tw / w0))
+            frac = float(tissue_mask[ty1:ty2, tx1:tx2].mean())
+            if frac >= tissue_thresh:
+                coords.append((x0, y0))
+
+    # Deterministic cap if slide is gigantic (preserves uniform spatial coverage)
+    if len(coords) > max_patches:
+        idx = np.linspace(0, len(coords) - 1, max_patches, dtype=int)
+        coords = [coords[i] for i in idx]
+
+    return coords, step0, mpp_x
+
+
+def extract_slide_to_h5(
+    wsi_path: Path,
+    out_h5: Path,
+    model: Any,
+    tfm: Any,
+    device: str,
+    patch_size: int = 256,
+    batch_size: int = 128,
+    max_patches: int = 4000,
+) -> int:
+    import h5py
+    import openslide
+    import torch
+
+    slide = openslide.OpenSlide(str(wsi_path))
+    try:
+        coords, step0, mpp_x = find_tissue_coords(slide, patch_size=patch_size, max_patches=max_patches)
+        if not coords:
+            raise RuntimeError(f"No foreground tissue patches found in {wsi_path.name}")
+
+        # Choose best pyramid level <= step0/patch_size
+        ds = step0 / float(patch_size)
+        level = slide.get_best_level_for_downsample(ds)
+        lvl_ds = slide.level_downsamples[level]
+        read_size = max(1, int(round(step0 / lvl_ds)))
+
+        feats_list = []
+        with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
+            for start in range(0, len(coords), batch_size):
+                batch_coords = coords[start : start + batch_size]
+                imgs = []
+                for x0, y0 in batch_coords:
+                    region = slide.read_region((x0, y0), level, (read_size, read_size)).convert("RGB")
+                    imgs.append(tfm(region))
+                tensor = torch.stack(imgs, dim=0).to(device, non_blocking=True)
+                emb = model(tensor).float().cpu().numpy()
+                feats_list.append(emb)
+
+        feats = np.concatenate(feats_list, axis=0).astype(np.float16)
+        out_h5.parent.mkdir(parents=True, exist_ok=True)
+        tmp_h5 = out_h5.with_suffix(".tmp.h5")
+        with h5py.File(tmp_h5, "w") as hf:
+            hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
+            hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
+            hf.attrs["patch_size_level0"] = step0
+            hf.attrs["mpp_x"] = mpp_x
+        tmp_h5.replace(out_h5)
+        return len(coords)
+    finally:
+        slide.close()
+
+
+def download_gdc_wsi(file_id: str, dest: Path) -> None:
+    url = GDC_DATA_URL.format(file_id=file_id)
+    req = urllib.request.Request(url, headers={"User-Agent": "he2regulon/0.1"})
+    with urllib.request.urlopen(req, timeout=600) as resp, dest.open("wb") as out:
+        shutil.copyfileobj(resp, out, length=1024 * 1024)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Batch-stream WSIs to compact .h5 foundation-model embeddings.")
+    parser.add_argument("--manifest", default="data/manifests/tcga_crc_paired_cohort.csv")
+    parser.add_argument("--out-dir", default="data/features/tcga_crc_uni")
+    parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "ctranspath_fallback"])
+    parser.add_argument("--max-slides", type=int, default=0, help="0 = all slides in manifest; e.g. 50 for pilot.")
+    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--max-patches", type=int, default=4000)
+    parser.add_argument("--keep-raw", action="store_true", help="Keep raw .svs after feature extraction.")
+    args = parser.parse_args()
+
+    import torch
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print(f"[WSI] Using device={device}, encoder={args.encoder}")
+    model, tfm, embed_dim = load_encoder(args.encoder, device)
+    print(f"[WSI] Loaded encoder (embed_dim={embed_dim})")
+
+    with Path(args.manifest).open("r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if args.max_slides > 0:
+        rows = rows[: args.max_slides]
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir = Path(tempfile.mkdtemp(prefix="he2reg_wsi_"))
+
+    try:
+        for r in tqdm(rows, desc="Streaming WSIs -> .h5"):
+            pid = r["patient_id"]
+            out_h5 = out_dir / f"{pid}.h5"
+            if out_h5.exists() and out_h5.stat().st_size > 1024:
+                continue
+
+            wsi_fid = r.get("wsi_file_id", "")
+            if not wsi_fid:
+                print(f"[SKIP] {pid}: no GDC wsi_file_id (use idc-index for CPTAC DICOM SM slides).")
+                continue
+
+            raw_path = tmp_dir / f"{pid}.svs"
+            try:
+                download_gdc_wsi(wsi_fid, raw_path)
+                n_patches = extract_slide_to_h5(
+                    raw_path,
+                    out_h5,
+                    model,
+                    tfm,
+                    device=device,
+                    batch_size=args.batch_size,
+                    max_patches=args.max_patches,
+                )
+                tqdm.write(f"[OK] {pid}: {n_patches} patches -> {out_h5.name}")
+            except Exception as exc:
+                tqdm.write(f"[ERR] {pid}: {exc}")
+            finally:
+                if not args.keep_raw and raw_path.exists():
+                    raw_path.unlink()
+    finally:
+        if not args.keep_raw and tmp_dir.exists():
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,32 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Large raw biomedical data (re-fetched via scripts/03, 04, 05, 05b)
+data/raw/
+data/features/
+data/processed/*.npz
+*.svs
+*.dcm
+*.tif
+*.tiff
+*.h5
+*.hdf5
+*.ckpt
+*.pt
+*.pth
+
+# Large intermediate experiment arrays (keep JSON/CSV summaries & figures!)
+results/**/fair_benchmark_arrays.npz
+results/**/oof_and_cptac_predictions.npz
+*.html

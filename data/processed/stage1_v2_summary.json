@@ -1,0 +1,332 @@
+{
+  "frozen_tfs": [
+    "SP1",
+    "TP53",
+    "RELA",
+    "JUN",
+    "MYC",
+    "ESR1",
+    "JUND",
+    "AR",
+    "CREB1",
+    "HIF1A",
+    "SP3",
+    "CEBPB",
+    "STAT3",
+    "PPARG",
+    "EGR1",
+    "FOS",
+    "SPI1",
+    "CTNNB1",
+    "E2F1",
+    "TFAP2A",
+    "STAT1",
+    "NR3C1",
+    "FOXO1",
+    "HNF4A",
+    "PPARA",
+    "YY1",
+    "CEBPA",
+    "ETS1",
+    "NR1I2",
+    "USF1",
+    "STAT5A",
+    "ESR2",
+    "CEBPG",
+    "TP63",
+    "NFE2L2",
+    "FOXO3",
+    "RUNX1",
+    "AHR",
+    "GATA3",
+    "SMAD3",
+    "RARA",
+    "DNMT1",
+    "MYB",
+    "GLI1",
+    "E2F4",
+    "PAX6",
+    "IRF1",
+    "TBP",
+    "EZH2",
+    "WT1",
+    "RBPJ",
+    "GLI2",
+    "HNF1A",
+    "VDR",
+    "GATA1",
+    "SSRP1",
+    "CTCF",
+    "SMAD4",
+    "MYOD1",
+    "PITX2",
+    "GATA4",
+    "MYCN",
+    "NR1H3",
+    "NR1H4",
+    "FOXA2",
+    "PGR",
+    "SREBF1",
+    "KLF4",
+    "RUNX2",
+    "TCF3",
+    "ATF4",
+    "TP73",
+    "POU2F1",
+    "STAT6",
+    "NFATC1",
+    "LEF1",
+    "ATF2",
+    "MEF2A",
+    "NR0B2",
+    "TCF7L2",
+    "PAX3",
+    "USF2",
+    "ETS2",
+    "CUX1",
+    "MITF",
+    "RXRA",
+    "ATF3",
+    "NR4A1",
+    "NR5A1",
+    "SMAD2",
+    "GATA2",
+    "SOX9",
+    "SRF",
+    "STAT5B",
+    "PPARD",
+    "DDIT3",
+    "BCL6",
+    "SNAI1",
+    "HSF1",
+    "FOXM1"
+  ],
+  "cross_cohort_shift_fold0": {
+    "zscore_anchored_mean_abs_shift": 0.9079,
+    "zscore_anchored_std_ratio": 0.6396,
+    "rank_ulm_mean_abs_shift": 0.3191,
+    "rank_ulm_std_ratio": 0.9048
+  },
+  "fold0_modules_z": [
+    {
+      "module_id": "MOD_00",
+      "size": 37,
+      "tfs": [
+        "SP1",
+        "RELA",
+        "JUN",
+        "JUND",
+        "CREB1",
+        "HIF1A",
+        "SP3",
+        "CEBPB",
+        "STAT3",
+        "FOS",
+        "SPI1",
+        "TFAP2A",
+        "STAT1",
+        "CEBPA",
+        "USF1",
+        "STAT5A",
+        "ESR2",
+        "CEBPG",
+        "RUNX1",
+        "AHR",
+        "GATA3",
+        "RARA",
+        "DNMT1",
+        "MYB",
+        "IRF1",
+        "RBPJ",
+        "VDR",
+        "GATA1",
+        "SSRP1",
+        "TCF3",
+        "POU2F1",
+        "STAT6",
+        "NFATC1",
+        "USF2",
+        "MITF",
+        "GATA2",
+        "STAT5B"
+      ]
+    },
+    {
+      "module_id": "MOD_01",
+      "size": 12,
+      "tfs": [
+        "SMAD3",
+        "PAX6",
+        "SMAD4",
+        "PITX2",
+        "GATA4",
+        "PGR",
+        "RUNX2",
+        "PAX3",
+        "SMAD2",
+        "SOX9",
+        "SRF",
+        "SNAI1"
+      ]
+    },
+    {
+      "module_id": "MOD_02",
+      "size": 8,
+      "tfs": [
+        "TP53",
+        "ESR1",
+        "AR",
+        "EGR1",
+        "ETS1",
+        "ATF2",
+        "ETS2",
+        "CUX1"
+      ]
+    },
+    {
+      "module_id": "MOD_03",
+      "size": 5,
+      "tfs": [
+        "GLI1",
+        "WT1",
+        "MYOD1",
+        "MEF2A",
+        "NR4A1"
+      ]
+    },
+    {
+      "module_id": "MOD_04",
+      "size": 4,
+      "tfs": [
+        "MYC",
+        "E2F1",
+        "E2F4",
+        "MYCN"
+      ]
+    },
+    {
+      "module_id": "MOD_05",
+      "size": 4,
+      "tfs": [
+        "NR3C1",
+        "NR1H3",
+        "RXRA",
+        "NR5A1"
+      ]
+    },
+    {
+      "module_id": "MOD_06",
+      "size": 4,
+      "tfs": [
+        "HNF4A",
+        "HNF1A",
+        "NR1H4",
+        "FOXA2"
+      ]
+    },
+    {
+      "module_id": "MOD_07",
+      "size": 4,
+      "tfs": [
+        "ATF4",
+        "ATF3",
+        "DDIT3",
+        "HSF1"
+      ]
+    },
+    {
+      "module_id": "MOD_08",
+      "size": 3,
+      "tfs": [
+        "CTNNB1",
+        "KLF4",
+        "TCF7L2"
+      ]
+    },
+    {
+      "module_id": "MOD_09",
+      "size": 3,
+      "tfs": [
+        "FOXO1",
+        "FOXO3",
+        "PPARD"
+      ]
+    },
+    {
+      "module_id": "MOD_10",
+      "size": 3,
+      "tfs": [
+        "NR1I2",
+        "TP63",
+        "TP73"
+      ]
+    },
+    {
+      "module_id": "MOD_11",
+      "size": 3,
+      "tfs": [
+        "NFE2L2",
+        "TBP",
+        "FOXM1"
+      ]
+    },
+    {
+      "module_id": "MOD_12",
+      "size": 2,
+      "tfs": [
+        "PPARG",
+        "PPARA"
+      ]
+    },
+    {
+      "module_id": "MOD_13",
+      "size": 2,
+      "tfs": [
+        "EZH2",
+        "LEF1"
+      ]
+    },
+    {
+      "module_id": "MOD_14",
+      "size": 1,
+      "tfs": [
+        "YY1"
+      ]
+    },
+    {
+      "module_id": "MOD_15",
+      "size": 1,
+      "tfs": [
+        "GLI2"
+      ]
+    },
+    {
+      "module_id": "MOD_16",
+      "size": 1,
+      "tfs": [
+        "CTCF"
+      ]
+    },
+    {
+      "module_id": "MOD_17",
+      "size": 1,
+      "tfs": [
+        "SREBF1"
+      ]
+    },
+    {
+      "module_id": "MOD_18",
+      "size": 1,
+      "tfs": [
+        "NR0B2"
+      ]
+    },
+    {
+      "module_id": "MOD_19",
+      "size": 1,
+      "tfs": [
+        "BCL6"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,997 @@
+{
+  "harmonization_fold0": {
+    "n_expressed_genes_fold0": 14039,
+    "z_mean_abs_shift": 0.8583,
+    "z_mean_std_ratio": 0.648,
+    "r_mean_abs_shift": 0.4373,
+    "r_mean_std_ratio": 0.9145,
+    "tcga_rank_vs_z_median_r": 0.8924,
+    "cptac_rank_vs_z_median_r": 0.8641,
+    "eff_rank_tcga": 52.9,
+    "eff_rank_cptac": 44.1,
+    "module_tfs": [
+      [
+        "SP1",
+        "TP53",
+        "RELA",
+        "JUN",
+        "ESR1",
+        "JUND",
+        "CREB1",
+        "HIF1A",
+        "SP3",
+        "CEBPB",
+        "STAT3",
+        "EGR1",
+        "FOS",
+        "SPI1",
+        "TFAP2A",
+        "FOXO1",
+        "ETS1",
+        "USF1",
+        "STAT5A",
+        "ESR2",
+        "CEBPG",
+        "RUNX1",
+        "GATA3",
+        "RARA",
+        "MYB",
+        "WT1",
+        "RBPJ",
+        "VDR",
+        "SMAD4",
+        "POU2F1",
+        "STAT6",
+        "NFATC1",
+        "ATF2",
+        "USF2",
+        "ETS2",
+        "CUX1",
+        "MITF",
+        "SOX9",
+        "STAT5B"
+      ],
+      [
+        "CEBPA",
+        "TP63",
+        "SMAD3",
+        "DNMT1",
+        "GLI1",
+        "PAX6",
+        "GATA1",
+        "SSRP1",
+        "MYOD1",
+        "PITX2",
+        "GATA4",
+        "KLF4",
+        "RUNX2",
+        "TCF3",
+        "TP73",
+        "MEF2A",
+        "PAX3",
+        "SMAD2",
+        "GATA2",
+        "SRF",
+        "SNAI1"
+      ],
+      [
+        "HNF4A",
+        "PPARA",
+        "HNF1A",
+        "FOXA2",
+        "RXRA"
+      ],
+      [
+        "AHR",
+        "ATF4",
+        "ATF3",
+        "DDIT3",
+        "HSF1"
+      ],
+      [
+        "MYC",
+        "TBP",
+        "EZH2",
+        "FOXM1"
+      ],
+      [
+        "AR",
+        "NR3C1",
+        "FOXO3",
+        "PGR"
+      ],
+      [
+        "CTNNB1",
+        "LEF1",
+        "TCF7L2"
+      ],
+      [
+        "E2F1",
+        "E2F4",
+        "NR1H4"
+      ],
+      [
+        "STAT1",
+        "IRF1",
+        "BCL6"
+      ],
+      [
+        "NFE2L2",
+        "PPARD"
+      ],
+      [
+        "NR1H3",
+        "NR5A1"
+      ],
+      [
+        "PPARG"
+      ],
+      [
+        "YY1"
+      ],
+      [
+        "NR1I2"
+      ],
+      [
+        "GLI2"
+      ],
+      [
+        "CTCF"
+      ],
+      [
+        "MYCN"
+      ],
+      [
+        "SREBF1"
+      ],
+      [
+        "NR0B2"
+      ],
+      [
+        "NR4A1"
+      ]
+    ]
+  },
+  "tasks": {
+    "msi_high": {
+      "n_tcga": 574,
+      "n_cptac": 105,
+      "models": {
+        "CollecTRI 100 TFs (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.9054,
+            "auroc_ci_lo": 0.8487,
+            "auroc_ci_hi": 0.9659,
+            "auprc": 0.7745,
+            "delta_auroc": 0.0,
+            "delta_ci_lo": 0.0,
+            "delta_ci_hi": 0.0
+          },
+          "cptac": {
+            "auroc": 0.9923,
+            "auroc_ci_lo": 0.9799,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9759,
+            "delta_auroc": 0.0,
+            "delta_ci_lo": 0.0,
+            "delta_ci_hi": 0.0
+          }
+        },
+        "CollecTRI 20 Modules (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.894,
+            "auroc_ci_lo": 0.8403,
+            "auroc_ci_hi": 0.9471,
+            "auprc": 0.6676,
+            "delta_auroc": -0.0114,
+            "delta_ci_lo": -0.0272,
+            "delta_ci_hi": 0.0061
+          },
+          "cptac": {
+            "auroc": 0.9779,
+            "auroc_ci_lo": 0.9521,
+            "auroc_ci_hi": 0.9964,
+            "auprc": 0.9218,
+            "delta_auroc": -0.0144,
+            "delta_ci_lo": -0.0324,
+            "delta_ci_hi": -0.002
+          }
+        },
+        "DoRothEA A-C 100 TFs (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.8986,
+            "auroc_ci_lo": 0.8292,
+            "auroc_ci_hi": 0.9613,
+            "auprc": 0.7762,
+            "delta_auroc": -0.0068,
+            "delta_ci_lo": -0.035,
+            "delta_ci_hi": 0.012
+          },
+          "cptac": {
+            "auroc": 0.9866,
+            "auroc_ci_lo": 0.9685,
+            "auroc_ci_hi": 0.9977,
+            "auprc": 0.9592,
+            "delta_auroc": -0.0057,
+            "delta_ci_lo": -0.0223,
+            "delta_ci_hi": 0.0057
+          }
+        },
+        "MSigDB Hallmarks 50 (unsigned)": {
+          "tcga": {
+            "auroc": 0.8487,
+            "auroc_ci_lo": 0.7634,
+            "auroc_ci_hi": 0.9336,
+            "auprc": 0.6941,
+            "delta_auroc": -0.0568,
+            "delta_ci_lo": -0.1055,
+            "delta_ci_hi": -0.0165
+          },
+          "cptac": {
+            "auroc": 0.9789,
+            "auroc_ci_lo": 0.9513,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9119,
+            "delta_auroc": -0.0134,
+            "delta_ci_lo": -0.0361,
+            "delta_ci_hi": 0.0038
+          }
+        },
+        "PCA (K=100, train-only)": {
+          "tcga": {
+            "auroc": 0.9144,
+            "auroc_ci_lo": 0.8537,
+            "auroc_ci_hi": 0.9779,
+            "auprc": 0.8569,
+            "delta_auroc": 0.009,
+            "delta_ci_lo": -0.0004,
+            "delta_ci_hi": 0.0187
+          },
+          "cptac": {
+            "auroc": 0.9995,
+            "auroc_ci_lo": 0.9976,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9983,
+            "delta_auroc": 0.0072,
+            "delta_ci_lo": 0.0,
+            "delta_ci_hi": 0.019
+          }
+        },
+        "NMF (K=20, train-only)": {
+          "tcga": {
+            "auroc": 0.9064,
+            "auroc_ci_lo": 0.8445,
+            "auroc_ci_hi": 0.965,
+            "auprc": 0.7854,
+            "delta_auroc": 0.001,
+            "delta_ci_lo": -0.0124,
+            "delta_ci_hi": 0.0108
+          },
+          "cptac": {
+            "auroc": 0.9954,
+            "auroc_ci_lo": 0.9847,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9828,
+            "delta_auroc": 0.0031,
+            "delta_ci_lo": -0.0051,
+            "delta_ci_hi": 0.0128
+          }
+        },
+        "Top-100 Variable Genes (train-only)": {
+          "tcga": {
+            "auroc": 0.8829,
+            "auroc_ci_lo": 0.8043,
+            "auroc_ci_hi": 0.9603,
+            "auprc": 0.7836,
+            "delta_auroc": -0.0226,
+            "delta_ci_lo": -0.0499,
+            "delta_ci_hi": 0.0059
+          },
+          "cptac": {
+            "auroc": 0.9887,
+            "auroc_ci_lo": 0.9688,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9726,
+            "delta_auroc": -0.0036,
+            "delta_ci_lo": -0.0214,
+            "delta_ci_hi": 0.008
+          }
+        },
+        "CollecTRI 100 TFs (z-score)": {
+          "tcga": {
+            "auroc": 0.8784,
+            "auroc_ci_lo": 0.7924,
+            "auroc_ci_hi": 0.9564,
+            "auprc": 0.7507,
+            "delta_auroc": -0.0271,
+            "delta_ci_lo": -0.0638,
+            "delta_ci_hi": -0.0043
+          },
+          "cptac": {
+            "auroc": 0.983,
+            "auroc_ci_lo": 0.963,
+            "auroc_ci_hi": 0.9976,
+            "auprc": 0.945,
+            "delta_auroc": -0.0093,
+            "delta_ci_lo": -0.0273,
+            "delta_ci_hi": 0.0031
+          }
+        },
+        "Random Nulls 100 (rank-ULM, 50 seeds)": {
+          "tcga_mean": 0.9027,
+          "tcga_sd": 0.0086,
+          "tcga_p05": 0.8882,
+          "tcga_p95": 0.9146,
+          "tcga_auprc_mean": 0.7827,
+          "cptac_mean": 0.9937,
+          "cptac_sd": 0.0026,
+          "cptac_p05": 0.9899,
+          "cptac_p95": 0.9974,
+          "cptac_auprc_mean": 0.9751,
+          "pct_seeds_beaten_tcga": 58.0,
+          "pct_seeds_beaten_cptac": 26.0,
+          "median_seed_tcga": {
+            "auroc": 0.9013,
+            "auroc_ci_lo": 0.8426,
+            "auroc_ci_hi": 0.9578,
+            "auprc": 0.781,
+            "delta_auroc": -0.0042,
+            "delta_ci_lo": -0.0142,
+            "delta_ci_hi": 0.0043
+          },
+          "median_seed_cptac": {
+            "auroc": 0.9943,
+            "auroc_ci_lo": 0.981,
+            "auroc_ci_hi": 1.0,
+            "auprc": 0.9765,
+            "delta_auroc": 0.0021,
+            "delta_ci_lo": -0.008,
+            "delta_ci_hi": 0.012
+          }
+        }
+      },
+      "n_stable_tfs_90pct": 49,
+      "n_stable_modules_90pct": 14,
+      "top_tfs": [
+        {
+          "feature": "NR1H4",
+          "mean_weight": -0.0604,
+          "sd_weight": 0.0062,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 1.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "HNF4A",
+          "mean_weight": -0.0539,
+          "sd_weight": 0.0068,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 2.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "IRF1",
+          "mean_weight": 0.049,
+          "sd_weight": 0.0055,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 4.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "HNF1A",
+          "mean_weight": -0.0464,
+          "sd_weight": 0.0081,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "PPARA",
+          "mean_weight": -0.0455,
+          "sd_weight": 0.0075,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "E2F1",
+          "mean_weight": 0.0439,
+          "sd_weight": 0.0074,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "STAT1",
+          "mean_weight": 0.0369,
+          "sd_weight": 0.0051,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 8.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MYC",
+          "mean_weight": 0.0347,
+          "sd_weight": 0.0073,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 9.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "STAT5B",
+          "mean_weight": 0.0335,
+          "sd_weight": 0.0052,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 10.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "NR1I2",
+          "mean_weight": -0.0324,
+          "sd_weight": 0.0078,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 11.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "ATF2",
+          "mean_weight": 0.0313,
+          "sd_weight": 0.0042,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 12.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "CTCF",
+          "mean_weight": -0.0307,
+          "sd_weight": 0.0091,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 12.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "STAT3",
+          "mean_weight": 0.029,
+          "sd_weight": 0.0036,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 14.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "RXRA",
+          "mean_weight": -0.0285,
+          "sd_weight": 0.0074,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 15.0,
+          "passes_90pct": true
+        }
+      ],
+      "top_modules": [
+        {
+          "feature": "MOD_08 (STAT1,IRF1,BCL6)",
+          "mean_weight": 0.14,
+          "sd_weight": 0.0141,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 1.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_07 (E2F1,E2F4,NR1H4)",
+          "mean_weight": 0.1297,
+          "sd_weight": 0.0123,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 2.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_02 (HNF4A,PPARA,HNF1A)",
+          "mean_weight": -0.0955,
+          "sd_weight": 0.0144,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 3.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_00 (SP1,TP53,RELA)",
+          "mean_weight": 0.0783,
+          "sd_weight": 0.0127,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_15 (CTCF)",
+          "mean_weight": -0.0754,
+          "sd_weight": 0.0175,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_13 (NR1I2)",
+          "mean_weight": -0.0737,
+          "sd_weight": 0.0152,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 6.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_03 (AHR,ATF4,ATF3)",
+          "mean_weight": 0.0653,
+          "sd_weight": 0.0129,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 7.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_18 (NR0B2)",
+          "mean_weight": 0.0567,
+          "sd_weight": 0.018,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 9.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_06 (CTNNB1,LEF1,TCF7L2)",
+          "mean_weight": -0.0534,
+          "sd_weight": 0.0171,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 10.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_19 (NR4A1)",
+          "mean_weight": -0.051,
+          "sd_weight": 0.0181,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 10.0,
+          "passes_90pct": true
+        }
+      ]
+    },
+    "stage_advanced": {
+      "n_tcga": 493,
+      "n_cptac": 106,
+      "models": {
+        "CollecTRI 100 TFs (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.6977,
+            "auroc_ci_lo": 0.644,
+            "auroc_ci_hi": 0.7322,
+            "auprc": 0.6234,
+            "delta_auroc": 0.0,
+            "delta_ci_lo": 0.0,
+            "delta_ci_hi": 0.0
+          },
+          "cptac": {
+            "auroc": 0.5534,
+            "auroc_ci_lo": 0.4428,
+            "auroc_ci_hi": 0.6613,
+            "auprc": 0.5706,
+            "delta_auroc": 0.0,
+            "delta_ci_lo": 0.0,
+            "delta_ci_hi": 0.0
+          }
+        },
+        "CollecTRI 20 Modules (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.6376,
+            "auroc_ci_lo": 0.5656,
+            "auroc_ci_hi": 0.688,
+            "auprc": 0.5304,
+            "delta_auroc": -0.0601,
+            "delta_ci_lo": -0.1263,
+            "delta_ci_hi": -0.0097
+          },
+          "cptac": {
+            "auroc": 0.536,
+            "auroc_ci_lo": 0.4225,
+            "auroc_ci_hi": 0.6467,
+            "auprc": 0.5517,
+            "delta_auroc": -0.0175,
+            "delta_ci_lo": -0.0899,
+            "delta_ci_hi": 0.056
+          }
+        },
+        "DoRothEA A-C 100 TFs (rank-ULM)": {
+          "tcga": {
+            "auroc": 0.6794,
+            "auroc_ci_lo": 0.6461,
+            "auroc_ci_hi": 0.7135,
+            "auprc": 0.6011,
+            "delta_auroc": -0.0183,
+            "delta_ci_lo": -0.0514,
+            "delta_ci_hi": 0.028
+          },
+          "cptac": {
+            "auroc": 0.6065,
+            "auroc_ci_lo": 0.4998,
+            "auroc_ci_hi": 0.7176,
+            "auprc": 0.5922,
+            "delta_auroc": 0.0531,
+            "delta_ci_lo": -0.0256,
+            "delta_ci_hi": 0.1314
+          }
+        },
+        "MSigDB Hallmarks 50 (unsigned)": {
+          "tcga": {
+            "auroc": 0.6483,
+            "auroc_ci_lo": 0.5974,
+            "auroc_ci_hi": 0.6901,
+            "auprc": 0.5539,
+            "delta_auroc": -0.0494,
+            "delta_ci_lo": -0.0902,
+            "delta_ci_hi": -0.0133
+          },
+          "cptac": {
+            "auroc": 0.6271,
+            "auroc_ci_lo": 0.5222,
+            "auroc_ci_hi": 0.7395,
+            "auprc": 0.6024,
+            "delta_auroc": 0.0737,
+            "delta_ci_lo": -0.0181,
+            "delta_ci_hi": 0.176
+          }
+        },
+        "PCA (K=100, train-only)": {
+          "tcga": {
+            "auroc": 0.6519,
+            "auroc_ci_lo": 0.5781,
+            "auroc_ci_hi": 0.6864,
+            "auprc": 0.5425,
+            "delta_auroc": -0.0458,
+            "delta_ci_lo": -0.1058,
+            "delta_ci_hi": -0.0169
+          },
+          "cptac": {
+            "auroc": 0.594,
+            "auroc_ci_lo": 0.4847,
+            "auroc_ci_hi": 0.7058,
+            "auprc": 0.6098,
+            "delta_auroc": 0.0406,
+            "delta_ci_lo": -0.0385,
+            "delta_ci_hi": 0.1214
+          }
+        },
+        "NMF (K=20, train-only)": {
+          "tcga": {
+            "auroc": 0.6603,
+            "auroc_ci_lo": 0.6253,
+            "auroc_ci_hi": 0.7104,
+            "auprc": 0.581,
+            "delta_auroc": -0.0374,
+            "delta_ci_lo": -0.07,
+            "delta_ci_hi": 0.023
+          },
+          "cptac": {
+            "auroc": 0.5673,
+            "auroc_ci_lo": 0.4544,
+            "auroc_ci_hi": 0.6826,
+            "auprc": 0.5482,
+            "delta_auroc": 0.0139,
+            "delta_ci_lo": -0.067,
+            "delta_ci_hi": 0.1012
+          }
+        },
+        "Top-100 Variable Genes (train-only)": {
+          "tcga": {
+            "auroc": 0.6421,
+            "auroc_ci_lo": 0.6018,
+            "auroc_ci_hi": 0.6858,
+            "auprc": 0.5685,
+            "delta_auroc": -0.0557,
+            "delta_ci_lo": -0.0894,
+            "delta_ci_hi": -0.0111
+          },
+          "cptac": {
+            "auroc": 0.5602,
+            "auroc_ci_lo": 0.4492,
+            "auroc_ci_hi": 0.6675,
+            "auprc": 0.6107,
+            "delta_auroc": 0.0068,
+            "delta_ci_lo": -0.1017,
+            "delta_ci_hi": 0.1135
+          }
+        },
+        "CollecTRI 100 TFs (z-score)": {
+          "tcga": {
+            "auroc": 0.6983,
+            "auroc_ci_lo": 0.653,
+            "auroc_ci_hi": 0.7288,
+            "auprc": 0.6078,
+            "delta_auroc": 0.0005,
+            "delta_ci_lo": -0.0229,
+            "delta_ci_hi": 0.0235
+          },
+          "cptac": {
+            "auroc": 0.5645,
+            "auroc_ci_lo": 0.456,
+            "auroc_ci_hi": 0.6789,
+            "auprc": 0.5484,
+            "delta_auroc": 0.011,
+            "delta_ci_lo": -0.0368,
+            "delta_ci_hi": 0.0631
+          }
+        },
+        "Random Nulls 100 (rank-ULM, 50 seeds)": {
+          "tcga_mean": 0.6491,
+          "tcga_sd": 0.0166,
+          "tcga_p05": 0.6201,
+          "tcga_p95": 0.6744,
+          "tcga_auprc_mean": 0.5499,
+          "cptac_mean": 0.5696,
+          "cptac_sd": 0.0159,
+          "cptac_p05": 0.5491,
+          "cptac_p95": 0.6027,
+          "cptac_auprc_mean": 0.5477,
+          "pct_seeds_beaten_tcga": 100.0,
+          "pct_seeds_beaten_cptac": 12.0,
+          "median_seed_tcga": {
+            "auroc": 0.6512,
+            "auroc_ci_lo": 0.6199,
+            "auroc_ci_hi": 0.7003,
+            "auprc": 0.5675,
+            "delta_auroc": -0.0465,
+            "delta_ci_lo": -0.085,
+            "delta_ci_hi": 0.015
+          },
+          "median_seed_cptac": {
+            "auroc": 0.558,
+            "auroc_ci_lo": 0.45,
+            "auroc_ci_hi": 0.6706,
+            "auprc": 0.5277,
+            "delta_auroc": 0.0046,
+            "delta_ci_lo": -0.092,
+            "delta_ci_hi": 0.1069
+          }
+        }
+      },
+      "n_stable_tfs_90pct": 6,
+      "n_stable_modules_90pct": 3,
+      "top_tfs": [
+        {
+          "feature": "IRF1",
+          "mean_weight": -0.0184,
+          "sd_weight": 0.0064,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 3.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "STAT5A",
+          "mean_weight": -0.0129,
+          "sd_weight": 0.0053,
+          "direction": "-",
+          "sign_stability_pct": 98.5,
+          "median_rank": 6.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "NR4A1",
+          "mean_weight": 0.0212,
+          "sd_weight": 0.0095,
+          "direction": "+",
+          "sign_stability_pct": 98.0,
+          "median_rank": 2.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "PGR",
+          "mean_weight": 0.0149,
+          "sd_weight": 0.008,
+          "direction": "+",
+          "sign_stability_pct": 96.5,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "RUNX1",
+          "mean_weight": -0.0072,
+          "sd_weight": 0.0046,
+          "direction": "-",
+          "sign_stability_pct": 91.0,
+          "median_rank": 13.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MYC",
+          "mean_weight": -0.0115,
+          "sd_weight": 0.0078,
+          "direction": "-",
+          "sign_stability_pct": 90.0,
+          "median_rank": 8.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "NR1H3",
+          "mean_weight": 0.0101,
+          "sd_weight": 0.0073,
+          "direction": "+",
+          "sign_stability_pct": 89.0,
+          "median_rank": 9.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MYOD1",
+          "mean_weight": 0.0117,
+          "sd_weight": 0.0078,
+          "direction": "+",
+          "sign_stability_pct": 88.5,
+          "median_rank": 7.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "STAT1",
+          "mean_weight": -0.0072,
+          "sd_weight": 0.0054,
+          "direction": "-",
+          "sign_stability_pct": 84.0,
+          "median_rank": 13.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "BCL6",
+          "mean_weight": -0.0091,
+          "sd_weight": 0.007,
+          "direction": "-",
+          "sign_stability_pct": 83.0,
+          "median_rank": 11.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "RELA",
+          "mean_weight": -0.0044,
+          "sd_weight": 0.0038,
+          "direction": "-",
+          "sign_stability_pct": 78.5,
+          "median_rank": 19.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "STAT5B",
+          "mean_weight": -0.005,
+          "sd_weight": 0.0048,
+          "direction": "-",
+          "sign_stability_pct": 78.0,
+          "median_rank": 18.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "E2F1",
+          "mean_weight": -0.0073,
+          "sd_weight": 0.007,
+          "direction": "-",
+          "sign_stability_pct": 74.5,
+          "median_rank": 15.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "TP63",
+          "mean_weight": -0.0063,
+          "sd_weight": 0.0063,
+          "direction": "-",
+          "sign_stability_pct": 74.5,
+          "median_rank": 18.0,
+          "passes_90pct": false
+        }
+      ],
+      "top_modules": [
+        {
+          "feature": "MOD_19 (NR4A1)",
+          "mean_weight": 0.0562,
+          "sd_weight": 0.018,
+          "direction": "+",
+          "sign_stability_pct": 100.0,
+          "median_rank": 1.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_08 (STAT1,IRF1,BCL6)",
+          "mean_weight": -0.0473,
+          "sd_weight": 0.0151,
+          "direction": "-",
+          "sign_stability_pct": 100.0,
+          "median_rank": 2.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_18 (NR0B2)",
+          "mean_weight": -0.0233,
+          "sd_weight": 0.0143,
+          "direction": "-",
+          "sign_stability_pct": 92.0,
+          "median_rank": 5.0,
+          "passes_90pct": true
+        },
+        {
+          "feature": "MOD_11 (PPARG)",
+          "mean_weight": 0.02,
+          "sd_weight": 0.0146,
+          "direction": "+",
+          "sign_stability_pct": 88.5,
+          "median_rank": 6.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_04 (MYC,TBP,EZH2)",
+          "mean_weight": -0.0158,
+          "sd_weight": 0.012,
+          "direction": "-",
+          "sign_stability_pct": 84.5,
+          "median_rank": 7.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_05 (AR,NR3C1,FOXO3)",
+          "mean_weight": 0.0145,
+          "sd_weight": 0.0123,
+          "direction": "+",
+          "sign_stability_pct": 83.0,
+          "median_rank": 7.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_17 (SREBF1)",
+          "mean_weight": -0.0169,
+          "sd_weight": 0.0147,
+          "direction": "-",
+          "sign_stability_pct": 80.5,
+          "median_rank": 7.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_07 (E2F1,E2F4,NR1H4)",
+          "mean_weight": -0.0124,
+          "sd_weight": 0.0126,
+          "direction": "-",
+          "sign_stability_pct": 70.0,
+          "median_rank": 8.5,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_16 (MYCN)",
+          "mean_weight": -0.0114,
+          "sd_weight": 0.0117,
+          "direction": "-",
+          "sign_stability_pct": 68.5,
+          "median_rank": 10.0,
+          "passes_90pct": false
+        },
+        {
+          "feature": "MOD_02 (HNF4A,PPARA,HNF1A)",
+          "mean_weight": 0.0092,
+          "sd_weight": 0.0109,
+          "direction": "+",
+          "sign_stability_pct": 67.5,
+          "median_rank": 11.0,
+          "passes_90pct": false
+        }
+      ]
+    }
+  }
+}

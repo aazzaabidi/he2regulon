@@ -1,0 +1,52 @@
+\section{Experimental Setup}
+\label{sec:experiments}
+
+We organize our evaluation around four research questions (\textbf{RQ1--RQ4}, summarized in Table~\ref{tab:exp_overview}), keeping primary validation (\textbf{RQ1--RQ3} and concept fidelity) in the main text and deferring extended encoder and hyperparameter ablations (\textbf{RQ4}) to the Supplementary Material:
+\begin{itemize}
+    \item \textbf{RQ1:} Do privileged regulon targets yield visual predictors that generalize across sites beyond linear and nonlinear composition confounders?
+    \item \textbf{RQ2:} Does label-conditioned, counterfactually calibrated auditing separate genuine biological learners from matched-AUROC shortcut classifiers across architectures?
+    \item \textbf{RQ3:} Does a cross-fitted linear \textbf{TF-only} CBM achieve non-inferior classification performance to black-box MIL on TCGA and zero-shot CPTAC while governing decisions via interpretable concepts?
+    \item \textbf{RQ4:} How do training coupling, residual constraints, reliability gating, and vision backbones affect concept fidelity under measured-RNA substitution and bootstrap stability?
+\end{itemize}
+
+\begin{table}[pos=H]
+\centering
+\caption{\textbf{Summary of benchmarks, baselines, and evaluation metrics (RQ1--RQ4).} Extended sensitivity sweeps in RQ4 are reported in the Supplementary Material.}
+\label{tab:exp_overview}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lp{3.3cm}p{4.7cm}p{4.6cm}@{}}
+\toprule
+\textbf{Research Question} & \textbf{Evaluation Protocol} & \textbf{Models / Baselines Compared} & \textbf{Primary Metrics} \\
+\midrule
+\textbf{RQ1: Representation \& Confounding Control} (Stages~1--2) &
+5-fold site-disjoint, class-balanced CV (TCGA), zero-shot OOD (CPTAC), resolution-matched ST &
+CollecTRI \texttt{rank-ULM} ($100$ TFs, $20$ modules) vs.\ 50-seed \texttt{rank-ULM} nulls, DoRothEA, unsigned Hallmarks, train-only PCA/NMF \& top-100 genes; Ridge + GBDT confounder nulls &
+OOD shift ($|\Delta\mu|$, $\sigma$-ratio), per-fold \& pooled OOF $r$ / $R^2$, $\Delta R^2$, within-class $r$ (MSI-H/MSS), matched-pair accuracy, 95\% CIs, BH-FDR $q < 0.05$ \\
+\addlinespace[0.3em]
+\textbf{RQ2: Post-Hoc Shortcut Auditing} (Stage~3) &
+Site-disjoint vs.\ site/stain-confounded splits; paired counterfactual audit set; CPTAC &
+Clean ABMIL \& independent CLAM/mean-pool classifiers vs.\ negative nulls (permuted, TSS-only), counterfactual bias (inject/remove/reverse), matched-AUROC comparators, stain-normalized MIL, RNA-oracle &
+ID vs.\ OOD AUROC, global $\rho_{\text{audit}}$, label-conditioned $\rho_{\text{cond}}$ (MSI-H/MSS, 95\% CIs), counterfactual drift, molecular discordance margin $m_i$ \\
+\addlinespace[0.3em]
+\textbf{RQ3: Linear TF-Only CBM \& Zero-Shot OOD} (Stage~4) &
+5-fold site-disjoint CV (TCGA) and strict zero-shot visual OOD (CPTAC, FFPE/frozen stratified) &
+Primary cross-fitted \textbf{TF-Only} ($\ell^{\text{reg}}$) vs.\ Black-Box MIL (non-inferiority margin $\Delta\text{AUROC} \ge -0.025$), Residual-Only ($\ell^{\text{res}}$), and constrained Combined variants &
+AUROC, AUPRC, balanced accuracy, ECE, per-fold metrics, paired 95\% CIs on $\Delta\text{AUROC}$ (DeLong), Shapley logit variance share \\
+\addlinespace[0.3em]
+\textbf{RQ4: Concept Fidelity \& Ablations} (Stage~4; sweeps in Supp.) &
+5-fold site-disjoint CV (TCGA) and strict zero-shot visual OOD (CPTAC) &
+Frozen cross-fitted two-stage vs.\ in-sample stacking, fine-tuning, joint multi-task; sweeps over $\lambda_{\text{orth}}$, $\tau_r$, $K$, encoders (UNI / UNI2-h / ConvNeXt) &
+Measured-RNA substitution ($\Delta\ell_{i,k}$, $\Delta p_{i,k}$, $\Delta\text{AUROC}$), oracle gap $R^2_{\text{oracle}}$, within-class $r$, bootstrap stability ($>90\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Endpoints, Non-Inferiority, and Statistical Protocol}
+\label{sec:exp_cohorts}
+
+\paragraph{Non-Circular Clinical Endpoints.}
+To exclude circularity between RNA-derived regulons and clinical labels, all evaluations target DNA- or pathology-defined endpoints harmonized across TCGA and CPTAC: \textbf{\texttt{MSI-H} vs.\ \texttt{MSS}} as the primary endpoint (TCGA $n = 575$ [$574$ RNA], MANTIS/MSIsensor; CPTAC $n = 105$ [$24$ MSI-H / $81$ MSS], DNA whole-exome sequencing/PCR-derived independent of bulk RNA) and \textbf{\texttt{Stage III/IV} vs.\ \texttt{I/II}} as an anatomical contrast (TCGA $n = 494$ [$493$ RNA]; CPTAC $n = 106$). All internal runs use the $5$-fold site-disjoint, class-balanced \texttt{TCGA-COAD/READ} splits, and external testing enforces frozen zero-shot H\&E-only inference on \texttt{CPTAC-2} stratified by FFPE vs.\ fresh-frozen preservation (Section~\ref{sec:data}).
+
+\paragraph{Non-Inferiority, Per-Fold Reporting, and Statistical Tests.}
+Because H\&E-based MSI classification already achieves strong accuracy \cite{kather2019deep,echle2020clinical}, \textbf{RQ3} evaluates the primary \textbf{TF-Only} CBM for \textbf{non-inferiority} against black-box MIL using a pre-specified margin of $\Delta\text{AUROC} \ge -0.025$ (assessed by two-sided DeLong tests \cite{delong1988comparing} and paired $95\%$ bootstrap CIs), alongside AUPRC, balanced accuracy, expected calibration error (ECE), and Shapley logit variance decomposition. Because Fold~0 contains a single large hospital ($n = 171$) where site-block resampling is degenerate, we report \textbf{per-fold metrics across all five folds} in addition to pooled $1{,}000$ site-block bootstrap $95\%$ CIs on TCGA and $1{,}000$ patient-bootstrap CIs on CPTAC (explicitly reflecting uncertainty from $24$ external MSI-H cases), with Benjamini--Hochberg FDR control ($q < 0.05$) \cite{benjamini1995controlling}. All methodological details for RQ1--RQ4 follow Stages~1--4 (Section~\ref{sec:methods}); full ablation grids ($\lambda_{\text{orth}} \in \{0, 10^{-3}, 10^{-2}, 10^{-1}, 1\}$, $\tau_r \in \{0, 0.20, 0.30, 0.40\}$, coupling variants, Macenko stain normalization \cite{macenko2009method}, and UNI/UNI2-h/ConvNeXt encoders) are provided in the Supplementary Material.

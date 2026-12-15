@@ -1,0 +1,86 @@
+\section{Method}
+\label{sec:methods}
+
+Our four-stage framework (Figure~\ref{fig:overview}) combines Learning Using Privileged Information (LUPI) \cite{vapnik2009new}, Concept Bottleneck Models (CBMs) \cite{koh2020concept}, confounder-adjusted regression testing, and counterfactual shortcut auditing to evaluate and deploy interpretable, H\&E-only classifiers in computational pathology.
+
+\begin{figure}[pos=H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_method_architecture}
+\caption{\textbf{Overview of the four-stage regulon-governed framework.}
+\textbf{Stage~1:} Bulk RNA-seq is compressed into $100$ frozen \texttt{rank-ULM} TF regulon proxies ($\mathbf{R}$) used strictly as train-only privileged supervision for a frozen-encoder attention MIL model ($\hat{\mathbf{R}}$).
+\textbf{Stage~2:} Linear and nonlinear composition nulls ($\Delta R^2$), matched pairs, and spatial transcriptomics test visual signal beyond estimated cell-type proportions.
+\textbf{Stage~3:} Calibrated post-hoc auditing tests black-box H\&E classifiers for shortcuts and molecular discordance.
+\textbf{Stage~4:} A cross-fitted linear \textbf{TF-only} bottleneck (with an optional residual extension) provides interpretable H\&E-only zero-shot inference on \texttt{CPTAC-2}.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Problem Formulation}
+\label{sec:setup}
+
+Let $\mathcal{D} = \{(\mathcal{B}_i, \mathbf{x}_i, y_i)\}_{i=1}^{N}$ denote a paired discovery cohort partitioned into $F = 5$ site-disjoint, class-balanced cross-validation folds $\{\mathcal{D}_{\text{test}}^{(f)}\}_{f=1}^{F}$ (Section~\ref{sec:data}). Each H\&E whole-slide image (WSI) is represented as a bag of frozen foundation-model patch embeddings $\mathcal{B}_i = \{\mathbf{h}_{i,1}, \dots, \mathbf{h}_{i,M_i}\}$ ($\mathbf{h}_{i,m} \in \mathbb{R}^{d}$), with optional stain augmentation during training \cite{macenko2009method}. A gated attention MIL aggregator \cite{ilse2018attention} $g_\theta : \mathcal{B}_i \mapsto \mathbf{z}_i \in \mathbb{R}^{D}$ and regression head $\phi_\psi : \mathbf{z}_i \mapsto \hat{\mathbf{r}}_i \in \mathbb{R}^{K}$ predict slide-level molecular proxies directly from H\&E. Bulk RNA-seq profiles $\mathbf{x}_i$ serve strictly as \emph{privileged supervision} during training or offline auditing and are never used at inference time. Because spatial offset between diagnostic slides and adjacent RNA tissue blocks imposes a physical predictability ceiling, downstream analyses are stratified by preservation type (FFPE vs.\ fresh-frozen) and tumor purity.
+
+\subsection{Stage 1: Privileged Concept Target Construction}
+\label{sec:regulon_targets}
+
+\paragraph{Single-Sample \texttt{rank-ULM} Scoring.}
+Because bulk RNA-seq integrates tumor transcription with microenvironmental admixture, Stage~1 targets are treated explicitly as \emph{transcriptional program proxies} rather than direct intracellular TF measurements. To prevent test-fold leakage and eliminate cross-cohort sequencing scale shift, we restrict the expressed gene universe $\mathcal{G}_{\text{expr}}$ strictly on $\mathcal{D}_{\text{train}}^{(-f)}$ ($\text{TPM} > 1$ in $\ge 20\%$ of training patients). Within each patient $i$ independently, log-expression values $x_{i,g} = \log_2(\text{TPM}_{i,g} + 1)$ are converted to normalized intra-patient mid-ranks:
+\begin{equation}
+\tilde{x}_{i,g} = \frac{\text{rank}(x_{i,g}) - \frac{|\mathcal{G}_{\text{expr}}| + 1}{2}}{\sigma_{\text{rank},i}},
+\label{eq:midrank}
+\end{equation}
+where $\sigma_{\text{rank},i}$ is the sample-specific rank standard deviation. For each transcription factor $k$ with signed mode-of-regulation vector $\mathbf{w}_k \in \{-1, 0, +1\}^{|\mathcal{G}_{\text{expr}}|}$ from CollecTRI \cite{muller2023collectri}, we fit a univariate linear model (ULM) \cite{badia2022decoupler}:
+\begin{equation}
+\tilde{\mathbf{x}}_i = \alpha_{i,k} + \beta_{i,k}\mathbf{w}_k + \boldsymbol{\epsilon}_{i,k},
+\label{eq:ulm}
+\end{equation}
+and define the regulon proxy score as the regression $t$-statistic $r_{i,k} = t(\hat{\beta}_{i,k})$. Prior to evaluation, we freeze a pre-specified external pool of $K_{\max} = 100$ monomer TFs by excluding multi-subunit complexes, requiring at least $15$ expressed targets, pruning target overlap (Jaccard $> 0.7$), and ranking strictly by external target coverage.
+
+\paragraph{Fair Baselines, Reliability Gate, and Collinearity Modules.}
+To assess the added value of regulatory priors, CollecTRI \texttt{rank-ULM} is benchmarked against fold-isolated baselines: $50$-seed target-size- and sign-matched \texttt{rank-ULM} random nulls, DoRothEA A--C \cite{garcia2019benchmark}, unsigned MSigDB Hallmarks \cite{liberzon2015molecular} ($\mathbf{w}_k \in \{0, +1\}^{|\mathcal{G}_{\text{expr}}|}$), training-fold PCA ($K=100$) and NMF ($K=20$), top-$100$ training-fold variable genes, and training-anchored $z$-score CollecTRI. For visual modeling, nested inner CV on $\mathcal{D}_{\text{train}}^{(-f)}$ selects the active subset $\mathcal{K}_{\text{pass}}$ passing $r_{\text{inner},k} > 0.30$ ($95\%$ CI $> 0$). To handle concept collinearity, complete-linkage clustering on $1 - |r|$ (computed strictly on $\mathbf{R}_{\text{train}}$) partitions the $100$ TFs into $M = 20$ sign-aligned modules for robust module-level and exploratory TF-level attribution, with Benjamini--Hochberg FDR control \cite{benjamini1995controlling}.
+
+\subsection{Stage 2: Confounder-Adjusted Generalization Gate}
+\label{sec:disentanglement}
+
+Before clinical modeling, we test whether H\&E-predicted regulons capture out-of-distribution signal \emph{beyond estimated tissue composition and clinical confounders} (without interpreting bulk associations as proof of cell-intrinsic TF activity). For each slide $i$, we assemble confounder vectors $\mathbf{c}_i$ spanning three tiers: (i)~\textbf{H\&E visual cell fractions} ($\mathbf{c}_i^{\text{H\&E}}$, CellViT \cite{horst2024cellvit}: tumor, lymphocyte, stroma, necrosis), (ii)~\textbf{multi-estimator RNA deconvolution} ($\mathbf{c}_i^{\text{RNA}}$, BayesPrism \cite{chu2022cell}, CIBERSORTx \cite{newman2019determining}, ABSOLUTE \cite{carter2012absolute}, ESTIMATE \cite{yoshihara2013estimate}, excluding overlapping TF targets in sensitivity checks), and (iii)~\textbf{clinical covariates} ($\mathbf{c}_i^{\text{clin}}$, anatomical site and histologic grade).
+
+To control for both linear and nonlinear confounding without leakage, we fit cross-validated \textbf{Ridge} and nonlinear \textbf{Gradient Boosted Decision Tree (GBDT)} regressors strictly on $\mathcal{D}_{\text{train}}^{(-f)}$ using nested out-of-fold H\&E predictions $\hat{\mathbf{r}}_{\text{in}}^{(-f)}$: a confounder-only null $\hat{m}_k^{(-f)}(\mathbf{c}_i)$ and a joint model $\hat{h}_k^{(-f)}(\hat{r}_{i,k}, \mathbf{c}_i)$. On held-out $\mathcal{D}_{\text{test}}^{(f)}$ and zero-shot CPTAC, we compute incremental variance explained:
+\begin{equation}
+\Delta R^2_k = R^2_{\text{test}}\!\left(r_{:,k},\; \hat{h}_k^{(-f)}(\hat{r}_{:,k}, \mathbf{c})\right) - R^2_{\text{test}}\!\left(r_{:,k},\; \hat{m}_k^{(-f)}(\mathbf{c})\right),
+\label{eq:delta_r2}
+\end{equation}
+alongside residual $R^2_{\text{res},k}$ and \textbf{within-class correlations} $\text{corr}(\hat{r}_{i,k}, r_{i,k} \mid y_i = c)$ separately in \texttt{MSI-H} and \texttt{MSS}. Because Fold~0 comprises a single large contributing center ($n = 171$), where site-block resampling is degenerate, we report both per-fold metrics and pooled $1{,}000$ site-block bootstrap $95\%$ CIs (BH-FDR $q < 0.05$). We also run a \textbf{composition-matched pairwise test} ($\|\mathbf{c}_i - \mathbf{c}_j\|_1 < \epsilon_{\text{comp}}$) checking whether $\text{sign}(\hat{r}_{i,k} - \hat{r}_{j,k})$ predicts $\text{sign}(r_{i,k} - r_{j,k})$. On resolution-matched spatial transcriptomics (\texttt{HEST-1k} \cite{jaume2024hest}, Visium~HD; ${\sim}128\,\mu\text{m}$ aggregated bins), we test tumor-enriched patches (tumor fraction $\ge 0.70$, adjusted for local non-tumor fractions) with spatial block-permutation testing to account for spatial autocorrelation.
+
+\subsection{Stage 3: Label-Conditioned and Counterfactual Post-Hoc Auditing}
+\label{sec:audit}
+
+Given any frozen black-box H\&E classifier $f_{\text{bb}} : \mathcal{B}_i \mapsto \hat{p}_i$ with continuous logit $s_i = \text{logit}(\hat{p}_i)$, we audit shortcut reliance on a held-out paired cohort $\mathcal{D}_{\text{audit}} = \{(\mathcal{B}_i, \mathbf{r}_i, y_i)\}_{i=1}^{N_{\text{audit}}}$, evaluating distinct architectures (gated-attention ABMIL and an independent CLAM/mean-pooled classifier). First, within-center, composition-adjusted effect sizes associating $r_{i,k}$ with $y_i$ ($\boldsymbol{\delta}_{\text{true}}$) and with $s_i$ ($\boldsymbol{\delta}_{\text{pred}}$) are meta-analyzed across centers to obtain global alignment $\rho_{\text{audit}} = \text{corr}(\boldsymbol{\delta}_{\text{pred}}, \boldsymbol{\delta}_{\text{true}})$. Because a label-correlated shortcut can still achieve high unconditional $\rho_{\text{audit}}$, we complement it with \textbf{label-conditioned within-class alignment}:
+\begin{equation}
+\rho_{\text{cond},k}^{(y)} = \text{corr}\!\left(r_{i,k},\, s_i \;\middle|\; y_i = y,\; \text{site},\; \mathbf{c}_i\right),
+\label{eq:rho_cond}
+\end{equation}
+estimated separately within \texttt{MSI-H} and \texttt{MSS} ($95\%$ bootstrap CIs). Once $y_i$ is held fixed, a shortcut classifier yields $\rho_{\text{cond},k}^{(y)} \approx 0$, whereas a biologically grounded model retains within-class concordance.
+
+Both metrics are calibrated against four regimes on $\mathcal{D}_{\text{audit}}$: (i)~\textbf{negative nulls} ($100$ label-permuted models and a TSS-only classifier), (ii)~\textbf{paired counterfactual shortcut interventions} systematically \emph{introducing}, \emph{removing}, and \emph{reversing} synthetic stain/site shortcuts ($r_{\text{shortcut},y} \in [0.80, 0.85]$) to confirm sensitivity to shortcuts independent of AUROC drops, (iii)~\textbf{matched-AUROC comparators} (clean vs.\ site-confounded models achieving comparable ID AUROC), and (iv)~an \textbf{RNA-oracle ceiling}. Finally, for misclassified slides ($\hat{y}_i \neq y_i$), the RNA-centroid margin $m_i = (2y_i - 1)(\cos(\mathbf{r}_i, \boldsymbol{\mu}_1) - \cos(\mathbf{r}_i, \boldsymbol{\mu}_0))$ separates visual errors ($m_i > 0$) from \textbf{molecularly discordant cases} ($m_i \le 0$, without claiming annotation error absent independent pathology adjudication).
+
+\subsection{Stage 4: Cross-Fitted Linear CBM, Residual Extension, and Faithfulness}
+\label{sec:cbm}
+
+Our primary deployable architecture is a \textbf{Frozen Linear TF-Only Concept Bottleneck Model}, evaluated against black-box MIL using a pre-specified non-inferiority margin of $\Delta\text{AUROC} \ge -0.025$. In \textbf{Stage~A}, the attention MIL backbone and regulon regressor $(g_\theta, \phi_\psi)$ are trained strictly on privileged RNA targets via:
+\begin{equation}
+\mathcal{L}_{\text{reg}} = \frac{1}{N}\sum_{i=1}^N \|\hat{\mathbf{r}}_i - \mathbf{r}_i\|_2^2 + \lambda_{\text{corr}}\frac{1}{K_{\max}}\sum_{k=1}^{K_{\max}} \left(1 - \text{Pearson}\!\left(\hat{r}_{:,k}, r_{:,k}\right)\right).
+\label{eq:l_reg}
+\end{equation}
+Only concepts passing the inner-CV gate ($\mathcal{K}_{\text{pass}}$) remain active. To prevent stacking overfitting on optimistic in-sample predictions, the ElasticNet linear head $(\mathbf{w}_{\text{reg}}, b_{\text{reg}})$ is fitted on \textbf{cross-fitted (nested out-of-fold) regulon predictions} $\hat{\mathbf{r}}^{\text{cf}}$ within $\mathcal{D}_{\text{train}}^{(-f)}$. This yields $\ell_i^{\text{reg}} = \mathbf{w}_{\text{reg}}^\top \hat{\mathbf{r}}_{i,\mathcal{K}_{\text{pass}}} + b_{\text{reg}}$, with additive per-patient TF ($a_{i,k} = w_{\text{reg},k}\hat{r}_{i,k}$) and module ($A_{i,m} = \sum_{k \in \mathcal{M}_m} a_{i,k}$) attributions.
+
+As an optional secondary extension (\textbf{Stage~B}), we freeze $(g_\theta, \phi_\psi, \mathbf{w}_{\text{reg}}, b_{\text{reg}})$ and train a low-capacity residual MIL branch $g_{\theta_{\text{res}}}(\mathcal{B}_i) \mapsto \mathbf{u}_i \in \mathbb{R}^{D_{\text{res}}}$ ($D_{\text{res}} \ll D$, dropout $0.50$) producing $\ell_i^{\text{res}} = \mathbf{w}_{\text{res}}^\top \mathbf{u}_i$ under:
+\begin{equation}
+\mathcal{L}_{\text{Stage B}} = \mathcal{L}_{\text{cls}}\!\left(\sigma(\ell_i^{\text{reg}} + \ell_i^{\text{res}}), y_i\right) + \lambda_{\text{orth}}\left\|\mathbf{U}^\top \hat{\mathbf{R}}_{\mathcal{K}_{\text{pass}}}\right\|_F^2 + \lambda_{\text{res}}\|\mathbf{w}_{\text{res}}\|_2^2.
+\label{eq:l_stageb}
+\end{equation}
+Because linear orthogonality does not guarantee full statistical independence, we compare \textbf{TF-only}, \textbf{Residual-only}, \textbf{Combined}, and black-box MIL models, quantify Shapley logit variance share, and flag TF explanations as \emph{partial} if the residual branch exceeds $50\%$ variance share or a pre-specified $\Delta\text{AUC}_{\max} = 0.05$.
+
+Concept faithfulness is evaluated on held-out paired slides via four diagnostics (never altering H\&E-only inference): (i)~\textbf{measured-RNA concept substitution} (replacing one predicted concept $\hat{r}_{i,k}$ at a time with measured $r_{i,k}$ to quantify $\Delta\ell_{i,k}$, $\Delta p_{i,k}$, and $\Delta\text{AUROC}$), (ii)~\textbf{full RNA-oracle bottleneck evaluation} ($\Delta\text{AUROC}_{\text{oracle}}$, attribution $R^2_{\text{oracle}}$), (iii)~\textbf{within-class correlation} $\text{corr}(\hat{r}_{i,k}, r_{i,k} \mid y_i = c)$, and (iv)~\textbf{bootstrap weight stability} ($200$ resamples; TF-level attribution reported only at $>90\%$ sign consistency, otherwise at module level). All TCGA-trained models are evaluated frozen on \texttt{CPTAC-2} under strict zero-shot H\&E-only inference (Section~\ref{sec:data}).
+
+\subsection{Implementation Details}
+\label{sec:impl}
+Patch embeddings use frozen UNI \cite{chen2024uni} ($d=1024$; ConvNeXt/UNI2-h sensitivity checks in Supplementary). Gated attention MIL encoders \cite{ilse2018attention} use $D = 256$ (dropout $0.25$) and $D_{\text{res}} = 32$ (dropout $0.50$), trained with AdamW, cosine decay, and inner-fold early stopping. All hyperparameters ($\lambda_{\text{corr}}, \lambda_{\text{orth}}, \lambda_{\text{res}}$, ElasticNet, Ridge $\alpha$, and GBDT depth/learning rate) are selected strictly within $\mathcal{D}_{\text{train}}^{(-f)}$.
