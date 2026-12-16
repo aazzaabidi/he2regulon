@@ -58,6 +58,23 @@ def load_encoder(encoder_name: str, device: str):
         embed_dim = 1536
         mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
         img_size = 224
+    elif encoder_name == "phikon_v2":
+        # Open, non-gated pathology foundation model (Owkin DINOv2-Large, 460M histopathology tiles, d=1024)
+        import torch.nn as nn
+        from transformers import AutoModel
+
+        class _PhikonV2Wrapper(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.backbone = AutoModel.from_pretrained("owkin/phikon-v2")
+
+            def forward(self, x: torch.Tensor) -> torch.Tensor:
+                return self.backbone(pixel_values=x).last_hidden_state[:, 0, :]
+
+        model = _PhikonV2Wrapper()
+        embed_dim = 1024
+        mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+        img_size = 224
     elif encoder_name == "ctranspath_fallback":
         # Open, non-gated ImageNet ConvNeXt-Base baseline for fast smoke testing without HF token
         model = timm.create_model("convnext_base.fb_in22k_ft_in1k", pretrained=True, num_classes=0)
@@ -212,11 +229,16 @@ def download_gdc_wsi(file_id: str, dest: Path, max_retries: int = 5) -> None:
 
 
 def main() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
     parser = argparse.ArgumentParser(description="Batch-stream WSIs to compact .h5 foundation-model embeddings.")
     parser.add_argument("--manifest", default="data/manifests/tcga_crc_paired_cohort.csv")
     parser.add_argument("--out-dir", default="data/features/tcga_crc_uni")
-    parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "ctranspath_fallback"])
+    parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "phikon_v2", "ctranspath_fallback"])
     parser.add_argument("--max-slides", type=int, default=0, help="0 = all slides in manifest; e.g. 50 for pilot.")
+    parser.add_argument("--start-idx", type=int, default=0, help="Optional slice start index for chunked runs.")
+    parser.add_argument("--end-idx", type=int, default=0, help="Optional slice end index (0 = to end).")
+    parser.add_argument("--prefetch", type=int, default=2, help="Number of parallel GDC slide downloads prefetched.")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--max-patches", type=int, default=4000)
     parser.add_argument("--keep-raw", action="store_true", help="Keep raw .svs after feature extraction.")
@@ -225,14 +247,13 @@ def main() -> None:
     import torch
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"[WSI] Using device={device}, encoder={args.encoder}")
+    print(f"[WSI] Using device={device}, encoder={args.encoder}, prefetch={args.prefetch}")
     model, tfm, embed_dim = load_encoder(args.encoder, device)
     print(f"[WSI] Loaded encoder (embed_dim={embed_dim})")
 
     with Path(args.manifest).open("r", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     if args.max_slides > 0 and args.max_slides < len(rows):
-        # Stratified across all 5 folds, prioritizing MSI-H + smallest .svs slides first for fast balanced pilots
         splits_p = Path("data/splits/tcga_crc_tss_msi_balanced_5fold.csv")
         if splits_p.exists():
             with splits_p.open("r", encoding="utf-8") as sf:
@@ -245,7 +266,6 @@ def main() -> None:
             picked: list[dict[str, str]] = []
             per_f = max(1, (args.max_slides + len(by_fold) - 1) // len(by_fold))
             for fid in sorted(by_fold):
-                # Put labeled MSI-H & MSS slides with smallest .svs first so every fold has both classes quickly
                 grp = by_fold[fid]
                 msi_pos = sorted([r for r in grp if smap.get(r["patient_id"], {}).get("msi_high") == "1"], key=lambda r: int(r.get("wsi_file_size") or 10**12))
                 msi_neg = sorted([r for r in grp if smap.get(r["patient_id"], {}).get("msi_high") == "0"], key=lambda r: int(r.get("wsi_file_size") or 10**12))
@@ -254,41 +274,78 @@ def main() -> None:
             rows = picked[: args.max_slides]
         else:
             rows = rows[: args.max_slides]
+    elif args.start_idx > 0 or args.end_idx > 0:
+        end = args.end_idx if args.end_idx > 0 else len(rows)
+        rows = rows[args.start_idx : end]
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = Path(tempfile.mkdtemp(prefix="he2reg_wsi_"))
 
+    # Filter to pending slides only
+    pending = []
+    for r in rows:
+        pid = r["patient_id"]
+        out_h5 = out_dir / f"{pid}.h5"
+        if out_h5.exists() and out_h5.stat().st_size > 1024:
+            continue
+        if not r.get("wsi_file_id", ""):
+            continue
+        pending.append(r)
+
+    print(f"[WSI] Pending slides to extract: {len(pending)} (already cached: {len(rows) - len(pending)})")
+
+    def _dl_task(row: dict[str, str]) -> tuple[str, Path | None, str]:
+        pid = row["patient_id"]
+        raw_p = tmp_dir / f"{pid}.svs"
+        try:
+            download_gdc_wsi(row["wsi_file_id"], raw_p)
+            return pid, raw_p, ""
+        except Exception as exc:
+            if raw_p.exists():
+                raw_p.unlink()
+            return pid, None, str(exc)
+
     try:
-        for r in tqdm(rows, desc="Streaming WSIs -> .h5"):
-            pid = r["patient_id"]
-            out_h5 = out_dir / f"{pid}.h5"
-            if out_h5.exists() and out_h5.stat().st_size > 1024:
-                continue
+        with ThreadPoolExecutor(max_workers=max(1, args.prefetch)) as pool:
+            inflight: list[Any] = []
+            idx_next = 0
+            # Seed prefetch queue
+            while idx_next < len(pending) and len(inflight) < max(1, args.prefetch) + 1:
+                inflight.append((pending[idx_next], pool.submit(_dl_task, pending[idx_next])))
+                idx_next += 1
 
-            wsi_fid = r.get("wsi_file_id", "")
-            if not wsi_fid:
-                print(f"[SKIP] {pid}: no GDC wsi_file_id (use idc-index for CPTAC DICOM SM slides).")
-                continue
+            pbar = tqdm(total=len(pending), desc="Streaming WSIs -> .h5")
+            while inflight:
+                row, fut = inflight.pop(0)
+                if idx_next < len(pending):
+                    inflight.append((pending[idx_next], pool.submit(_dl_task, pending[idx_next])))
+                    idx_next += 1
 
-            raw_path = tmp_dir / f"{pid}.svs"
-            try:
-                download_gdc_wsi(wsi_fid, raw_path)
-                n_patches = extract_slide_to_h5(
-                    raw_path,
-                    out_h5,
-                    model,
-                    tfm,
-                    device=device,
-                    batch_size=args.batch_size,
-                    max_patches=args.max_patches,
-                )
-                tqdm.write(f"[OK] {pid}: {n_patches} patches -> {out_h5.name}")
-            except Exception as exc:
-                tqdm.write(f"[ERR] {pid}: {exc}")
-            finally:
-                if not args.keep_raw and raw_path.exists():
-                    raw_path.unlink()
+                pid, raw_path, dl_err = fut.result()
+                out_h5 = out_dir / f"{pid}.h5"
+                if raw_path is None:
+                    tqdm.write(f"[ERR] {pid}: {dl_err}")
+                    pbar.update(1)
+                    continue
+                try:
+                    n_patches = extract_slide_to_h5(
+                        raw_path,
+                        out_h5,
+                        model,
+                        tfm,
+                        device=device,
+                        batch_size=args.batch_size,
+                        max_patches=args.max_patches,
+                    )
+                    tqdm.write(f"[OK] {pid}: {n_patches} patches -> {out_h5.name}")
+                except Exception as exc:
+                    tqdm.write(f"[ERR] {pid}: {exc}")
+                finally:
+                    if not args.keep_raw and raw_path.exists():
+                        raw_path.unlink()
+                    pbar.update(1)
+            pbar.close()
     finally:
         if not args.keep_raw and tmp_dir.exists():
             shutil.rmtree(tmp_dir, ignore_errors=True)

@@ -206,18 +206,19 @@ def measured_rna_concept_substitution(
     r_sd: np.ndarray,
     gate_mask: np.ndarray,
     tf_names: list[str],
+    r_true_mu: np.ndarray | None = None,
+    r_true_sd: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """MLWA Concept Fidelity Test: Measured-RNA Concept Substitution.
 
-    For each active regulon k in K_pass, replaces predicted r_hat_{i,k} with measured RNA r_{i,k}
-    (holding all other predicted concepts fixed) and quantifies:
-      - Mean |Delta logit_{i,k}| and mean |Delta prob_{i,k}|
-      - Change in AUROC (Delta AUROC_k) from substituting concept k with ground-truth RNA
-    Also computes the full RNA-oracle bottleneck substitution (all active TFs replaced simultaneously)
-    and per-patient attribution correlation R^2_oracle.
+    Standardizes R_true using training-fold measured RNA statistics (r_true_mu, r_true_sd)
+    to prevent regression-shrinkage scale mismatch when substituting measured RNA scores
+    into the frozen linear head trained on H&E-predicted regulons.
     """
     R_pred_n = (R_pred - r_mu[None, :]) / np.maximum(r_sd[None, :], 1e-6)
-    R_true_n = (R_true - r_mu[None, :]) / np.maximum(r_sd[None, :], 1e-6)
+    t_mu = r_true_mu if r_true_mu is not None else r_mu
+    t_sd = r_true_sd if r_true_sd is not None else r_sd
+    R_true_n = (R_true - t_mu[None, :]) / np.maximum(t_sd[None, :], 1e-6)
     w_eff = w_reg * gate_mask
 
     base_logits = R_pred_n @ w_eff + b_reg

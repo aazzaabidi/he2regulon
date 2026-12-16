@@ -31,7 +31,8 @@ def _load_encoder(encoder_name: str, device: str):
 
 
 def infer_preservation_from_dicom(dcm_dir: Path) -> str:
-    """Inspect DICOM SpecimenDescriptionSequence / SeriesDescription for FFPE vs. Fresh-Frozen."""
+    """Recursively inspect full non-pixel DICOM header (including SpecimenPreparationStepContentItemSequence)
+    for FFPE vs. Fresh-Frozen tissue preparation metadata."""
     try:
         import pydicom
 
@@ -39,16 +40,10 @@ def infer_preservation_from_dicom(dcm_dir: Path) -> str:
         if not dcm_files:
             return "Unknown"
         ds = pydicom.dcmread(str(dcm_files[0]), stop_before_pixels=True)
-        text = " ".join(
-            [
-                str(getattr(ds, "SeriesDescription", "")),
-                str(getattr(ds, "StudyDescription", "")),
-                str(getattr(ds, "SpecimenDescriptionSequence", "")),
-            ]
-        ).lower()
-        if any(k in text for k in ("frozen", "cryo", "oct", "fresh")):
+        text = str(ds).lower()
+        if any(k in text for k in ("frozen", "cryo", "optimal cutting", "o.c.t", "fresh tissue")):
             return "Fresh-Frozen"
-        if any(k in text for k in ("ffpe", "paraffin", "formalin", "permanent")):
+        if any(k in text for k in ("ffpe", "paraffin", "formalin", "permanent section")):
             return "FFPE"
     except Exception:
         pass
@@ -148,7 +143,7 @@ def main() -> None:
     parser.add_argument("--manifest", default="data/manifests/cptac_crc_cohort.csv")
     parser.add_argument("--out-dir", default="data/features/cptac_crc_uni")
     parser.add_argument("--pres-csv", default="data/manifests/cptac_crc_wsi_preservation.csv")
-    parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "ctranspath_fallback"])
+    parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "phikon_v2", "ctranspath_fallback"])
     parser.add_argument("--max-slides", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--max-patches", type=int, default=4000)

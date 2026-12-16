@@ -569,11 +569,21 @@ def main() -> None:
             l_reg_va = (((R_va_pred[va_lab] - r_mu[None, :]) / r_sd[None, :]) * gate_mask[None, :]) @ w_reg + b_reg
             stage4_oof[tname]["tf_only"][va_global] = l_reg_va
 
-            # Measured-RNA Concept Substitution on held-out fold (MSI-H)
+            # Measured-RNA Concept Substitution on held-out fold (MSI-H), scale-aligned via train-fold RNA stats
             if tname == "msi_high":
                 sub_results_msi.append(
                     measured_rna_concept_substitution(
-                        R_va_pred[va_lab], R_va[va_lab], y_vec[va_global], w_reg, b_reg, r_mu, r_sd, gate_mask, tf_names_ref
+                        R_va_pred[va_lab],
+                        R_va[va_lab],
+                        y_vec[va_global],
+                        w_reg,
+                        b_reg,
+                        r_mu,
+                        r_sd,
+                        gate_mask,
+                        tf_names_ref,
+                        r_true_mu=R_tr_all[tr_lab].mean(axis=0),
+                        r_true_sd=np.maximum(R_tr_all[tr_lab].std(axis=0), 1e-6),
                     )
                 )
 
