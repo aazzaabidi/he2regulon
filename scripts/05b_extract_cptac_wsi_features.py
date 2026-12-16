@@ -72,7 +72,10 @@ def extract_dicom_wsi_to_h5(
     from wsidicom import WsiDicom
 
     preservation = infer_preservation_from_dicom(dcm_dir)
-    with WsiDicom.open(dcm_dir) as slide:
+    dcm_files = sorted(str(p) for p in dcm_dir.rglob("*.dcm"))
+    if not dcm_files:
+        raise RuntimeError(f"No .dcm files found under {dcm_dir}")
+    with WsiDicom.open(dcm_files) as slide:
         base_lvl = slide.levels[0]
         w0, h0 = base_lvl.size.width, base_lvl.size.height
         mpp_x = float(base_lvl.mpp.width) if base_lvl.mpp else 0.25

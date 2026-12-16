@@ -440,8 +440,19 @@ def main() -> None:
     cptac_bags = [load_bag(cptac_fdir / f"{p}.h5", max_patches=args.max_patches, seed=i) for i, p in enumerate(tqdm(cptac_pids, desc="Load CPTAC .h5"))]
     d_in = tcga_bags[0].shape[1]
 
-    X_tcga = tcga_npz["expr_log2tpm"][[tcga_p2i[p] for p in tcga_pids]]
-    X_cptac = cptac_npz["expr_log2tpm"][[cptac_p2i[p] for p in cptac_pids]] if cptac_pids else np.zeros((0, len(gene_names)))
+    tcga_x_key = "X_log2tpm" if "X_log2tpm" in tcga_npz else "expr_log2tpm"
+    cptac_x_key = "X_log2tpm" if "X_log2tpm" in cptac_npz else "expr_log2tpm"
+    X_tcga = tcga_npz[tcga_x_key][[tcga_p2i[p] for p in tcga_pids]]
+    if cptac_pids:
+        cp_genes = [str(g) for g in cptac_npz["gene_names"]]
+        cp_g2i = {g: i for i, g in enumerate(cp_genes)}
+        X_cp_raw = cptac_npz[cptac_x_key][[cptac_p2i[p] for p in cptac_pids]]
+        X_cptac = np.zeros((len(cptac_pids), len(gene_names)), dtype=np.float32)
+        for j, g in enumerate(gene_names):
+            if g in cp_g2i:
+                X_cptac[:, j] = X_cp_raw[:, cp_g2i[g]]
+    else:
+        X_cptac = np.zeros((0, len(gene_names)), dtype=np.float32)
     folds = np.array([int(split_map[p]["fold"]) for p in tcga_pids])
     tss = np.array([split_map[p]["tss_code"] for p in tcga_pids])
     y_msi = np.array([int(split_map[p]["msi_high"]) if split_map[p]["msi_high"] in ("0", "1") else -1 for p in tcga_pids])
@@ -479,6 +490,9 @@ def main() -> None:
         print(f"\n========== FOLD {vf} / 4 ==========")
         tr_idx = np.where(folds != vf)[0]
         va_idx = np.where(folds == vf)[0]
+        if len(va_idx) < 2 or len(tr_idx) < 10:
+            print(f"[SKIP] Fold {vf}: too few samples (tr={len(tr_idx)}, va={len(va_idx)})")
+            continue
 
         X_combo = np.vstack([X_tcga, X_cptac]) if len(cptac_pids) else X_tcga
         R_all, tf_names, _ = score_collectri_rank_ulm(X_tcga[tr_idx], X_combo, gene_names, prior_tsv, k_max=100)
@@ -543,6 +557,8 @@ def main() -> None:
         for tname, y_vec, y_cp_vec in [("msi_high", y_msi, y_cp_msi), ("stage_advanced", y_stg, y_cp_stg)]:
             tr_lab = np.array([i for i in range(len(tr_idx)) if y_vec[tr_idx[i]] in (0, 1)])
             va_lab = np.array([i for i in range(len(va_idx)) if y_vec[va_idx[i]] in (0, 1)])
+            if len(tr_lab) < 6 or len(va_lab) < 1 or len(np.unique(y_vec[tr_idx[tr_lab]])) < 2:
+                continue
             tr_global = tr_idx[tr_lab]
             va_global = va_idx[va_lab]
 

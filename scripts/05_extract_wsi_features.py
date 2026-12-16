@@ -178,11 +178,37 @@ def extract_slide_to_h5(
         slide.close()
 
 
-def download_gdc_wsi(file_id: str, dest: Path) -> None:
+def download_gdc_wsi(file_id: str, dest: Path, max_retries: int = 5) -> None:
+    """Download GDC WSI with curl resume/retries (falls back to urllib exponential backoff)."""
+    import subprocess
+    import time
+
     url = GDC_DATA_URL.format(file_id=file_id)
-    req = urllib.request.Request(url, headers={"User-Agent": "he2regulon/0.1"})
-    with urllib.request.urlopen(req, timeout=600) as resp, dest.open("wb") as out:
-        shutil.copyfileobj(resp, out, length=1024 * 1024)
+    if shutil.which("curl"):
+        cmd = [
+            "curl", "-fLsS", "--retry", str(max_retries), "--retry-delay", "3",
+            "--retry-all-errors", "--connect-timeout", "30", "--max-time", "900",
+            "-C", "-", "-o", str(dest), url,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0 and dest.exists() and dest.stat().st_size > 10_000:
+            return
+        if dest.exists():
+            dest.unlink()
+
+    last_err: Exception | None = None
+    for attempt in range(max_retries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "he2regulon/0.2"})
+            with urllib.request.urlopen(req, timeout=600) as resp, dest.open("wb") as out:
+                shutil.copyfileobj(resp, out, length=1024 * 1024)
+            return
+        except Exception as exc:
+            last_err = exc
+            if dest.exists():
+                dest.unlink()
+            time.sleep(2.0 * (2**attempt))
+    raise RuntimeError(f"GDC download failed after {max_retries} attempts: {last_err}")
 
 
 def main() -> None:
@@ -205,8 +231,29 @@ def main() -> None:
 
     with Path(args.manifest).open("r", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    if args.max_slides > 0:
-        rows = rows[: args.max_slides]
+    if args.max_slides > 0 and args.max_slides < len(rows):
+        # Stratified across all 5 folds, prioritizing MSI-H + smallest .svs slides first for fast balanced pilots
+        splits_p = Path("data/splits/tcga_crc_tss_msi_balanced_5fold.csv")
+        if splits_p.exists():
+            with splits_p.open("r", encoding="utf-8") as sf:
+                smap = {sr["patient_id"]: sr for sr in csv.DictReader(sf)}
+            by_fold: dict[int, list[dict[str, str]]] = {}
+            for r in rows:
+                sr = smap.get(r["patient_id"])
+                fid = int(sr["fold"]) if sr else 0
+                by_fold.setdefault(fid, []).append(r)
+            picked: list[dict[str, str]] = []
+            per_f = max(1, (args.max_slides + len(by_fold) - 1) // len(by_fold))
+            for fid in sorted(by_fold):
+                # Put labeled MSI-H & MSS slides with smallest .svs first so every fold has both classes quickly
+                grp = by_fold[fid]
+                msi_pos = sorted([r for r in grp if smap.get(r["patient_id"], {}).get("msi_high") == "1"], key=lambda r: int(r.get("wsi_file_size") or 10**12))
+                msi_neg = sorted([r for r in grp if smap.get(r["patient_id"], {}).get("msi_high") == "0"], key=lambda r: int(r.get("wsi_file_size") or 10**12))
+                n_pos = max(2, min(len(msi_pos), per_f // 3))
+                picked.extend(msi_pos[:n_pos] + msi_neg[: max(0, per_f - n_pos)])
+            rows = picked[: args.max_slides]
+        else:
+            rows = rows[: args.max_slides]
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
