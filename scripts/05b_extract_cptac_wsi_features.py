@@ -50,6 +50,40 @@ def infer_preservation_from_dicom(dcm_dir: Path) -> str:
     return "Unknown"
 
 
+class _WsiDicomPatchDataset:
+    """Worker-safe lazy WsiDicom Dataset for parallel multi-core DICOM tile decoding."""
+
+    def __init__(self, dcm_files: list[str], coords: list[tuple[int, int]], lvl_idx: int, lvl_ds: float, read_size: int, tfm: Any):
+        self.dcm_files = dcm_files
+        self.coords = coords
+        self.lvl_idx = lvl_idx
+        self.lvl_ds = lvl_ds
+        self.read_size = read_size
+        self.tfm = tfm
+        self._slide = None
+
+    def __len__(self) -> int:
+        return len(self.coords)
+
+    def __getitem__(self, idx: int):
+        if self._slide is None:
+            from wsidicom import WsiDicom
+
+            self._slide = WsiDicom.open(self.dcm_files)
+        x0, y0 = self.coords[idx]
+        lx, ly = int(round(x0 / self.lvl_ds)), int(round(y0 / self.lvl_ds))
+        region = self._slide.read_region((lx, ly), self.lvl_idx, (self.read_size, self.read_size)).convert("RGB")
+        return self.tfm(region)
+
+    def __del__(self) -> None:
+        if self._slide is not None:
+            try:
+                self._slide.close()
+            except Exception:
+                pass
+            self._slide = None
+
+
 def extract_dicom_wsi_to_h5(
     dcm_dir: Path,
     out_h5: Path,
@@ -59,11 +93,13 @@ def extract_dicom_wsi_to_h5(
     patch_size: int = 256,
     target_mpp: float = 0.5,
     tissue_thresh: float = 0.25,
-    batch_size: int = 128,
+    batch_size: int = 256,
     max_patches: int = 4000,
+    num_workers: int = 4,
 ) -> tuple[int, str]:
     import h5py
     import torch
+    from torch.utils.data import DataLoader
     from wsidicom import WsiDicom
 
     preservation = infer_preservation_from_dicom(dcm_dir)
@@ -77,7 +113,6 @@ def extract_dicom_wsi_to_h5(
         scale = max(1.0, target_mpp / mpp_x)
         step0 = int(round(patch_size * scale))
 
-        # Choose pyramid level closest to target_mpp
         best_lvl_idx = 0
         best_diff = 1e9
         for idx, lvl in enumerate(slide.levels):
@@ -89,7 +124,6 @@ def extract_dicom_wsi_to_h5(
         lvl_ds = w0 / float(lvl_obj.size.width)
         read_size = max(1, int(round(step0 / lvl_ds)))
 
-        # Thumbnail foreground detection
         tw, th = max(1, w0 // 32), max(1, h0 // 32)
         thumb = np.asarray(slide.read_thumbnail((tw, th)).convert("RGB"))
         r, g, b = thumb[..., 0].astype(np.float32), thumb[..., 1].astype(np.float32), thumb[..., 2].astype(np.float32)
@@ -113,29 +147,37 @@ def extract_dicom_wsi_to_h5(
             idx = np.linspace(0, len(coords) - 1, max_patches, dtype=int)
             coords = [coords[i] for i in idx]
 
-        feats_list = []
-        with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
-            for start in range(0, len(coords), batch_size):
-                batch_coords = coords[start : start + batch_size]
-                imgs = []
-                for x0, y0 in batch_coords:
-                    lx, ly = int(round(x0 / lvl_ds)), int(round(y0 / lvl_ds))
-                    region = slide.read_region((lx, ly), best_lvl_idx, (read_size, read_size)).convert("RGB")
-                    imgs.append(tfm(region))
-                tensor = torch.stack(imgs, dim=0).to(device, non_blocking=True)
-                feats_list.append(model(tensor).float().cpu().numpy())
+    dataset = _WsiDicomPatchDataset(dcm_files, coords, best_lvl_idx, lvl_ds, read_size, tfm)
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=device.startswith("cuda"),
+        prefetch_factor=2 if num_workers > 0 else None,
+        persistent_workers=False,
+    )
 
-        feats = np.concatenate(feats_list, axis=0).astype(np.float16)
-        out_h5.parent.mkdir(parents=True, exist_ok=True)
-        tmp_h5 = out_h5.with_suffix(".tmp.h5")
-        with h5py.File(tmp_h5, "w") as hf:
-            hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
-            hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
-            hf.attrs["patch_size_level0"] = step0
-            hf.attrs["mpp_x"] = mpp_x
-            hf.attrs["preservation"] = preservation
-        tmp_h5.replace(out_h5)
-        return len(coords), preservation
+    feats_gpu = []
+    is_dp = isinstance(model, torch.nn.DataParallel)
+    n_dp = len(model.device_ids) if is_dp else 1
+    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
+        for batch in loader:
+            tensor = batch.to(device, non_blocking=True)
+            out = model.module(tensor) if (is_dp and tensor.shape[0] < n_dp) else model(tensor)
+            feats_gpu.append(out.to(torch.float16))
+
+    feats = torch.cat(feats_gpu, dim=0).cpu().numpy()
+    out_h5.parent.mkdir(parents=True, exist_ok=True)
+    tmp_h5 = out_h5.with_suffix(".tmp.h5")
+    with h5py.File(tmp_h5, "w") as hf:
+        hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
+        hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
+        hf.attrs["patch_size_level0"] = step0
+        hf.attrs["mpp_x"] = mpp_x
+        hf.attrs["preservation"] = preservation
+    tmp_h5.replace(out_h5)
+    return len(coords), preservation
 
 
 def main() -> None:
@@ -145,7 +187,8 @@ def main() -> None:
     parser.add_argument("--pres-csv", default="data/manifests/cptac_crc_wsi_preservation.csv")
     parser.add_argument("--encoder", default="uni", choices=["uni", "uni2", "phikon_v2", "ctranspath_fallback"])
     parser.add_argument("--max-slides", type=int, default=0)
-    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--num-workers", type=int, default=4, help="Parallel WsiDicom CPU tile-decoding workers.")
+    parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--max-patches", type=int, default=4000)
     args = parser.parse_args()
 
@@ -195,7 +238,14 @@ def main() -> None:
             try:
                 idc.download_from_selection(seriesInstanceUID=[series_list[0]], downloadDir=str(slide_dir))
                 n_p, pres = extract_dicom_wsi_to_h5(
-                    slide_dir, out_h5, model, tfm, device=device, batch_size=args.batch_size, max_patches=args.max_patches
+                    slide_dir,
+                    out_h5,
+                    model,
+                    tfm,
+                    device=device,
+                    batch_size=args.batch_size,
+                    max_patches=args.max_patches,
+                    num_workers=args.num_workers,
                 )
                 pres_rows.append({"patient_id": pid, "status": "ok", "preservation": pres, "n_patches": n_p})
                 tqdm.write(f"[OK] {pid}: {n_p} patches | preservation={pres}")

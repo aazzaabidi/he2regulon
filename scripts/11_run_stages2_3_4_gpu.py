@@ -85,12 +85,130 @@ from he2regulon.stage4_model import (
 # -------------------- Helpers --------------------
 def load_bag(h5_path: Path, max_patches: int = 2000, seed: int = 0) -> np.ndarray:
     with h5py.File(h5_path, "r") as hf:
-        feats = hf["features"][:].astype(np.float32)
+        feats = hf["features"][:].astype(np.float16)
     if len(feats) > max_patches:
         rng = np.random.default_rng(seed)
         idx = rng.choice(len(feats), size=max_patches, replace=False)
         feats = feats[idx]
     return feats
+
+
+def pack_bags_tensor(
+    bags: list[np.ndarray],
+    device: str,
+    label: str = "bags",
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Pack variable-length bags ONCE into padded fp16 tensor (N, M_max, D), boolean mask (N, M_max),
+    and precomputed slide mean embeddings (N, D). Keeps tensors resident in GPU VRAM when memory permits
+    to completely eliminate per-epoch CPU<->GPU transfers."""
+    if not bags:
+        empty = torch.empty((0, 1, 1), dtype=torch.float16)
+        return empty, torch.empty((0, 1), dtype=torch.bool), torch.empty((0, 1), dtype=torch.float32)
+
+    N = len(bags)
+    M_max = max(len(b) for b in bags)
+    D = bags[0].shape[1]
+    X_pad = torch.zeros((N, M_max, D), dtype=torch.float16)
+    mask = torch.zeros((N, M_max), dtype=torch.bool)
+    X_mean = torch.zeros((N, D), dtype=torch.float32)
+    for i, b in enumerate(bags):
+        m = len(b)
+        if m > 0:
+            X_pad[i, :m] = torch.from_numpy(b)
+            mask[i, :m] = True
+            X_mean[i] = torch.from_numpy(b.astype(np.float32).mean(axis=0))
+
+    if device.startswith("cuda"):
+        needed = X_pad.element_size() * X_pad.nelement() + mask.element_size() * mask.nelement()
+        free_b, _ = torch.cuda.mem_get_info()
+        if needed < 0.55 * free_b:
+            X_pad = X_pad.to(device)
+            mask = mask.to(device)
+            X_mean = X_mean.to(device)
+            print(f"[GPU-CACHE] {label}: {tuple(X_pad.shape)} fp16 ({needed / 1e9:.2f} GB) pinned PERMANENTLY on GPU!")
+        else:
+            X_pad = X_pad.pin_memory()
+            mask = mask.pin_memory()
+            X_mean = X_mean.to(device)
+            print(f"[PIN-MEM] {label}: {tuple(X_pad.shape)} fp16 ({needed / 1e9:.2f} GB) using pinned async host DMA.")
+    return X_pad, mask, X_mean
+
+
+def _slice_bags(
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    idx: np.ndarray,
+    device: str,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    if X_pad.device.type == "cuda":
+        idx_t = torch.as_tensor(idx, dtype=torch.long, device=X_pad.device)
+        return X_pad[idx_t], mask[idx_t]
+    idx_t = torch.as_tensor(idx, dtype=torch.long)
+    xb = X_pad[idx_t].to(device, non_blocking=True)
+    mb = mask[idx_t].to(device, non_blocking=True)
+    if not device.startswith("cuda"):
+        xb = xb.float()
+    return xb, mb
+
+
+@torch.no_grad()
+def predict_regulons_batched(
+    model: TwoStageRegulonClassifier,
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    idx: np.ndarray,
+    device: str,
+    batch_size: int = 64,
+) -> np.ndarray:
+    model.eval()
+    use_amp = device.startswith("cuda")
+    preds = []
+    for s in range(0, len(idx), batch_size):
+        xb, mb = _slice_bags(X_pad, mask, idx[s : s + batch_size], device)
+        with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+            rh, _ = model.forward_regulons(xb, mask=mb)
+        preds.append(rh.float().cpu().numpy())
+    return np.concatenate(preds, axis=0)
+
+
+@torch.no_grad()
+def predict_residual_batched(
+    model: TwoStageRegulonClassifier,
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    idx: np.ndarray,
+    device: str,
+    batch_size: int = 64,
+) -> np.ndarray:
+    model.eval()
+    use_amp = device.startswith("cuda")
+    preds = []
+    for s in range(0, len(idx), batch_size):
+        xb, mb = _slice_bags(X_pad, mask, idx[s : s + batch_size], device)
+        with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+            lr_b, _, _ = model.forward_residual(xb, mask=mb)
+        preds.append(lr_b.float().cpu().numpy())
+    return np.concatenate(preds, axis=0)
+
+
+@torch.no_grad()
+def predict_blackbox_batched(
+    model: nn.Module,
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    idx: np.ndarray,
+    device: str,
+    batch_size: int = 64,
+) -> np.ndarray:
+    model.eval()
+    use_amp = device.startswith("cuda")
+    preds = []
+    for s in range(0, len(idx), batch_size):
+        xb, mb = _slice_bags(X_pad, mask, idx[s : s + batch_size], device)
+        with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+            lg = model(xb, mask=mb)
+        preds.append(lg.float().cpu().numpy())
+    return np.concatenate(preds, axis=0)
 
 
 def within_patient_midrank(X: np.ndarray) -> np.ndarray:
@@ -204,14 +322,16 @@ def build_proxy_composition_covariates(
 
 
 def train_mil_regulon_regressor(
-    bags_tr: list[np.ndarray],
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    tr_idx: np.ndarray,
     R_tr: np.ndarray,
-    bags_va: list[np.ndarray],
+    va_idx: np.ndarray,
     R_va: np.ndarray,
     d_in: int,
     device: str,
     epochs: int = 35,
-    batch_size: int = 16,
+    batch_size: int = 32,
     lr: float = 3e-4,
     lambda_corr: float = 0.5,
     seed: int = 42,
@@ -219,64 +339,65 @@ def train_mil_regulon_regressor(
     torch.manual_seed(seed)
     np.random.seed(seed)
     K = R_tr.shape[1]
+    use_amp = device.startswith("cuda")
     model = TwoStageRegulonClassifier(d_in=d_in, n_regulons=K).to(device)
     params = list(model.mil_reg.parameters()) + list(model.reg_head.parameters())
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
+    R_tr_t = torch.as_tensor(R_tr, dtype=torch.float32, device=device)
     best_loss, best_state = float("inf"), None
-    n_tr = len(bags_tr)
+    n_tr = len(tr_idx)
     rng = np.random.default_rng(seed)
 
-    for ep in range(epochs):
+    for _ in range(epochs):
         model.train()
         order = rng.permutation(n_tr)
         for s in range(0, n_tr, batch_size):
-            b_idx = order[s : s + batch_size]
-            if len(b_idx) < 3:
+            loc = order[s : s + batch_size]
+            if len(loc) < 3:
                 continue
-            b_tensors = [torch.from_numpy(bags_tr[i]).to(device) for i in b_idx]
-            y_b = torch.from_numpy(R_tr[b_idx]).to(device)
-            opt.zero_grad()
-            r_hat, _ = model.forward_regulons(b_tensors)
-            loss = regulon_loss(r_hat, y_b, lambda_corr=lambda_corr)
-            loss.backward()
+            xb, mb = _slice_bags(X_pad, mask, tr_idx[loc], device)
+            y_b = R_tr_t[loc]
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+                r_hat, _ = model.forward_regulons(xb, mask=mb)
+            loss = regulon_loss(r_hat.float(), y_b, lambda_corr=lambda_corr)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(params, 2.0)
-            opt.step()
+            scaler.step(opt)
+            scaler.update()
         sched.step()
 
-        model.eval()
-        with torch.no_grad():
-            va_preds = []
-            for b in bags_va:
-                rh, _ = model.forward_regulons([torch.from_numpy(b).to(device)])
-                va_preds.append(rh.cpu().numpy())
-            va_preds_arr = np.concatenate(va_preds, axis=0)
-            va_loss = float(np.mean((va_preds_arr - R_va) ** 2))
-            if va_loss < best_loss:
-                best_loss = va_loss
-                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+        va_preds_arr = predict_regulons_batched(model, X_pad, mask, va_idx, device)
+        va_loss = float(np.mean((va_preds_arr - R_va) ** 2))
+        if va_loss < best_loss:
+            best_loss = va_loss
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     if best_state is not None:
         model.load_state_dict(best_state)
-    model.eval()
-    with torch.no_grad():
-        va_preds = [model.forward_regulons([torch.from_numpy(b).to(device)])[0].cpu().numpy() for b in bags_va]
-    return model, np.concatenate(va_preds, axis=0)
+    return model, predict_regulons_batched(model, X_pad, mask, va_idx, device)
 
 
 def train_blackbox_abmil(
-    bags_tr: list[np.ndarray],
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    tr_idx: np.ndarray,
     y_tr: np.ndarray,
-    bags_va: list[np.ndarray],
+    va_idx: np.ndarray,
     d_in: int,
     device: str,
     epochs: int = 30,
+    batch_size: int = 32,
     lr: float = 3e-4,
     seed: int = 42,
 ) -> tuple[nn.Module, np.ndarray]:
     torch.manual_seed(seed)
     np.random.seed(seed)
+    use_amp = device.startswith("cuda")
 
     class BlackBoxABMIL(nn.Module):
         def __init__(self):
@@ -284,37 +405,40 @@ def train_blackbox_abmil(
             self.mil = GatedAttentionMIL(d_in=d_in, d_hidden=256, d_attn=128, dropout=0.25)
             self.head = nn.Linear(256, 1)
 
-        def forward(self, bag: torch.Tensor) -> torch.Tensor:
-            z, _ = self.mil(bag)
+        def forward(self, bags: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+            z, _ = self.mil(bags, mask=mask)
             return self.head(z).squeeze(-1)
 
     model = BlackBoxABMIL().to(device)
     pos_weight = torch.tensor([(y_tr == 0).sum() / max(1, (y_tr == 1).sum())], dtype=torch.float32, device=device)
+    y_tr_t = torch.as_tensor(y_tr, dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     rng = np.random.default_rng(seed)
 
     for _ in range(epochs):
         model.train()
-        order = rng.permutation(len(bags_tr))
-        for s in range(0, len(bags_tr), 16):
-            b_idx = order[s : s + 16]
-            logits = torch.stack([model(torch.from_numpy(bags_tr[i]).to(device)) for i in b_idx])
-            yb = torch.tensor(y_tr[b_idx], dtype=torch.float32, device=device)
-            opt.zero_grad()
-            loss = F.binary_cross_entropy_with_logits(logits, yb, pos_weight=pos_weight)
-            loss.backward()
-            opt.step()
+        order = rng.permutation(len(tr_idx))
+        for s in range(0, len(tr_idx), batch_size):
+            loc = order[s : s + batch_size]
+            xb, mb = _slice_bags(X_pad, mask, tr_idx[loc], device)
+            yb = y_tr_t[loc]
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+                logits = model(xb, mask=mb)
+            loss = F.binary_cross_entropy_with_logits(logits.float(), yb, pos_weight=pos_weight)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
 
-    model.eval()
-    with torch.no_grad():
-        va_logits = np.array([float(model(torch.from_numpy(b).to(device)).cpu()) for b in bags_va])
-    return model, va_logits
+    return model, predict_blackbox_batched(model, X_pad, mask, va_idx, device)
 
 
 def train_meanpool_mlp(
-    bags_tr: list[np.ndarray],
+    X_mean: torch.Tensor,
+    tr_idx: np.ndarray,
     y_tr: np.ndarray,
-    bags_va: list[np.ndarray],
+    va_idx: np.ndarray,
     d_in: int,
     device: str,
     epochs: int = 30,
@@ -324,15 +448,15 @@ def train_meanpool_mlp(
     """Second independent black-box architecture (Mean-Pooled MLP) for Stage 3 multi-architecture auditing."""
     torch.manual_seed(seed)
     np.random.seed(seed)
-    X_tr = torch.tensor(np.stack([b.mean(axis=0) for b in bags_tr]), dtype=torch.float32, device=device)
-    X_va = torch.tensor(np.stack([b.mean(axis=0) for b in bags_va]), dtype=torch.float32, device=device)
-    y_t = torch.tensor(y_tr, dtype=torch.float32, device=device)
+    X_tr = X_mean[torch.as_tensor(tr_idx, dtype=torch.long, device=X_mean.device)].to(device)
+    X_va = X_mean[torch.as_tensor(va_idx, dtype=torch.long, device=X_mean.device)].to(device)
+    y_t = torch.as_tensor(y_tr, dtype=torch.float32, device=device)
     mlp = nn.Sequential(nn.Linear(d_in, 256), nn.LayerNorm(256), nn.GELU(), nn.Dropout(0.30), nn.Linear(256, 1)).to(device)
     pos_w = torch.tensor([(y_tr == 0).sum() / max(1, (y_tr == 1).sum())], dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(mlp.parameters(), lr=lr, weight_decay=1e-3)
     for _ in range(epochs * 2):
         mlp.train()
-        opt.zero_grad()
+        opt.zero_grad(set_to_none=True)
         loss = F.binary_cross_entropy_with_logits(mlp(X_tr).squeeze(-1), y_t, pos_weight=pos_w)
         loss.backward()
         opt.step()
@@ -440,6 +564,11 @@ def main() -> None:
     cptac_bags = [load_bag(cptac_fdir / f"{p}.h5", max_patches=args.max_patches, seed=i) for i, p in enumerate(tqdm(cptac_pids, desc="Load CPTAC .h5"))]
     d_in = tcga_bags[0].shape[1]
 
+    X_tcga_pad, M_tcga_pad, X_tcga_mean = pack_bags_tensor(tcga_bags, device=device, label="TCGA")
+    X_cp_pad, M_cp_pad, _ = pack_bags_tensor(cptac_bags, device=device, label="CPTAC")
+    cp_all_idx = np.arange(len(cptac_pids), dtype=np.int64)
+    del tcga_bags, cptac_bags
+
     tcga_x_key = "X_log2tpm" if "X_log2tpm" in tcga_npz else "expr_log2tpm"
     cptac_x_key = "X_log2tpm" if "X_log2tpm" in cptac_npz else "expr_log2tpm"
     X_tcga = tcga_npz[tcga_x_key][[tcga_p2i[p] for p in tcga_pids]]
@@ -510,9 +639,11 @@ def main() -> None:
             itr_loc = np.where(folds[tr_idx] != inf)[0]
             iva_loc = np.where(folds[tr_idx] == inf)[0]
             _, r_iva = train_mil_regulon_regressor(
-                [tcga_bags[tr_idx[i]] for i in itr_loc],
+                X_tcga_pad,
+                M_tcga_pad,
+                tr_idx[itr_loc],
                 R_tr_all[itr_loc],
-                [tcga_bags[tr_idx[i]] for i in iva_loc],
+                tr_idx[iva_loc],
                 R_tr_all[iva_loc],
                 d_in=d_in,
                 device=device,
@@ -532,9 +663,11 @@ def main() -> None:
 
         # Outer fold MIL regulon regressor
         model_reg, R_va_pred = train_mil_regulon_regressor(
-            [tcga_bags[i] for i in tr_idx],
+            X_tcga_pad,
+            M_tcga_pad,
+            tr_idx,
             R_tr_all,
-            [tcga_bags[i] for i in va_idx],
+            va_idx,
             R_va,
             d_in=d_in,
             device=device,
@@ -545,12 +678,7 @@ def main() -> None:
 
         R_cp_pred = None
         if len(cptac_pids):
-            model_reg.eval()
-            with torch.no_grad():
-                R_cp_pred = np.concatenate(
-                    [model_reg.forward_regulons([torch.from_numpy(b).to(device)])[0].cpu().numpy() for b in cptac_bags],
-                    axis=0,
-                )
+            R_cp_pred = predict_regulons_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
             R_cptac_pred_folds.append(R_cp_pred)
 
         # --- Stage 4A (Cross-fitted Linear TF-Only) + Black-Box + Stage 4B (Residual) ---
@@ -589,20 +717,23 @@ def main() -> None:
 
             # Black-Box ABMIL
             bb_model, l_bb_va = train_blackbox_abmil(
-                [tcga_bags[i] for i in tr_global], y_vec[tr_global], [tcga_bags[i] for i in va_global], d_in=d_in, device=device, seed=42 + vf
+                X_tcga_pad, M_tcga_pad, tr_global, y_vec[tr_global], va_global, d_in=d_in, device=device, seed=42 + vf
             )
             stage4_oof[tname]["blackbox"][va_global] = l_bb_va
 
             # Second independent black-box architecture (MeanPool-MLP) for multi-architecture Stage 3 audit
             stage4_oof[tname]["meanpool_mlp"][va_global] = train_meanpool_mlp(
-                [tcga_bags[i] for i in tr_global], y_vec[tr_global], [tcga_bags[i] for i in va_global], d_in=d_in, device=device, seed=99 + vf
+                X_tcga_mean, tr_global, y_vec[tr_global], va_global, d_in=d_in, device=device, seed=99 + vf
             )
 
             # Stage 4B Secondary Extension: Capacity-Constrained Orthogonalized Residual Branch
             model_reg.freeze_bottleneck_for_stage_b()
             res_params = list(model_reg.mil_res.parameters()) + list(model_reg.cls_res.parameters())
             opt_res = torch.optim.AdamW(res_params, lr=3e-4, weight_decay=1e-2)
+            use_amp = device.startswith("cuda")
+            scaler_res = torch.amp.GradScaler("cuda", enabled=use_amp)
             pos_w = torch.tensor([(y_vec[tr_global] == 0).sum() / max(1, (y_vec[tr_global] == 1).sum())], dtype=torch.float32, device=device)
+            y_tr_g_t = torch.as_tensor(y_vec[tr_global], dtype=torch.float32, device=device)
             l_reg_tr_cf = torch.tensor(
                 (((R_cf_tr[tr_lab] - r_mu[None, :]) / r_sd[None, :]) * gate_mask[None, :]) @ w_reg + b_reg,
                 dtype=torch.float32,
@@ -613,27 +744,25 @@ def main() -> None:
             for _ in range(20):
                 model_reg.train()
                 ord_r = rng_r.permutation(len(tr_global))
-                for s in range(0, len(tr_global), 16):
-                    loc = ord_r[s : s + 16]
+                for s in range(0, len(tr_global), 32):
+                    loc = ord_r[s : s + 32]
                     if len(loc) < 3:
                         continue
-                    bt = [torch.from_numpy(tcga_bags[tr_global[j]]).to(device) for j in loc]
-                    l_res_b, U_b, _ = model_reg.forward_residual(bt)
-                    yb = torch.tensor(y_vec[tr_global[loc]], dtype=torch.float32, device=device)
-                    opt_res.zero_grad()
+                    xb, mb = _slice_bags(X_tcga_pad, M_tcga_pad, tr_global[loc], device)
+                    yb = y_tr_g_t[loc]
+                    opt_res.zero_grad(set_to_none=True)
+                    with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+                        l_res_b, U_b, _ = model_reg.forward_residual(xb, mask=mb)
                     loss_b = (
-                        F.binary_cross_entropy_with_logits(l_reg_tr_cf[loc] + l_res_b, yb, pos_weight=pos_w)
-                        + 0.1 * orthogonality_loss(U_b, R_cf_tr_t[loc])
+                        F.binary_cross_entropy_with_logits(l_reg_tr_cf[loc] + l_res_b.float(), yb, pos_weight=pos_w)
+                        + 0.1 * orthogonality_loss(U_b.float(), R_cf_tr_t[loc])
                         + 1e-2 * (model_reg.cls_res.weight**2).sum()
                     )
-                    loss_b.backward()
-                    opt_res.step()
+                    scaler_res.scale(loss_b).backward()
+                    scaler_res.step(opt_res)
+                    scaler_res.update()
 
-            model_reg.eval()
-            with torch.no_grad():
-                l_res_va = np.array(
-                    [float(model_reg.forward_residual([torch.from_numpy(tcga_bags[i]).to(device)])[0].cpu()) for i in va_global]
-                )
+            l_res_va = predict_residual_batched(model_reg, X_tcga_pad, M_tcga_pad, va_global, device)
             stage4_oof[tname]["residual_only"][va_global] = l_res_va
             stage4_oof[tname]["combined"][va_global] = l_reg_va + l_res_va
 
@@ -644,9 +773,8 @@ def main() -> None:
             if len(cptac_pids) and R_cp_pred is not None:
                 l_reg_cp = (((R_cp_pred - r_mu[None, :]) / r_sd[None, :]) * gate_mask[None, :]) @ w_reg + b_reg
                 stage4_cp[tname]["tf_only"].append(l_reg_cp)
-                with torch.no_grad():
-                    l_bb_cp = np.array([float(bb_model(torch.from_numpy(b).to(device)).cpu()) for b in cptac_bags])
-                    l_res_cp = np.array([float(model_reg.forward_residual([torch.from_numpy(b).to(device)])[0].cpu()) for b in cptac_bags])
+                l_bb_cp = predict_blackbox_batched(bb_model, X_cp_pad, M_cp_pad, cp_all_idx, device)
+                l_res_cp = predict_residual_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
                 stage4_cp[tname]["blackbox"].append(l_bb_cp)
                 stage4_cp[tname]["residual_only"].append(l_res_cp)
                 stage4_cp[tname]["combined"].append(l_reg_cp + l_res_cp)

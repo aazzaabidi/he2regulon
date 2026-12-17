@@ -40,11 +40,18 @@ class GatedAttentionMIL(nn.Module):
         self.attn_u = nn.Linear(d_hidden, d_attn)
         self.attn_w = nn.Linear(d_attn, 1)
 
-    def forward(self, bag: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, bag: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        """Supports BOTH single unbatched bag (M, d_in) AND batched padded tensor (B, M, d_in) + mask (B, M)."""
         h = self.proj(bag)
         a = self.attn_w(torch.tanh(self.attn_v(h)) * torch.sigmoid(self.attn_u(h))).squeeze(-1)
-        weights = F.softmax(a, dim=0)
-        z = torch.sum(weights.unsqueeze(-1) * h, dim=0)
+        if bag.ndim == 2:
+            weights = F.softmax(a, dim=0)
+            z = torch.sum(weights.unsqueeze(-1) * h, dim=0)
+            return z, weights
+        if mask is not None:
+            a = a.masked_fill(~mask, -1e4)
+        weights = F.softmax(a, dim=1)
+        z = torch.sum(weights.unsqueeze(-1) * h, dim=1)
         return z, weights
 
 
@@ -116,7 +123,10 @@ class TwoStageRegulonClassifier(nn.Module):
             self.cls_reg.weight.copy_(torch.as_tensor(w_reg, dtype=torch.float32).unsqueeze(0))
             self.cls_reg.bias.fill_(float(b_reg))
 
-    def forward_regulons(self, bags: list[torch.Tensor]) -> tuple[torch.Tensor, list[torch.Tensor]]:
+    def forward_regulons(self, bags: list[torch.Tensor] | torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, Any]:
+        if isinstance(bags, torch.Tensor):
+            Z, attns = self.mil_reg(bags, mask=mask)
+            return self.reg_head(Z), attns
         zs, attns = [], []
         for bag in bags:
             z, a = self.mil_reg(bag)
@@ -125,7 +135,10 @@ class TwoStageRegulonClassifier(nn.Module):
         Z = torch.stack(zs, dim=0)
         return self.reg_head(Z), attns
 
-    def forward_residual(self, bags: list[torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor, list[torch.Tensor]]:
+    def forward_residual(self, bags: list[torch.Tensor] | torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, Any]:
+        if isinstance(bags, torch.Tensor):
+            U, attns = self.mil_res(bags, mask=mask)
+            return self.cls_res(U).squeeze(-1), U, attns
         us, attns = [], []
         for bag in bags:
             u, a = self.mil_res(bag)

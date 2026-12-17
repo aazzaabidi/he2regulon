@@ -87,6 +87,9 @@ def load_encoder(encoder_name: str, device: str):
     model.eval().to(device)
     for p in model.parameters():
         p.requires_grad_(False)
+    if device.startswith("cuda") and torch.cuda.device_count() > 1:
+        print(f"[WSI] Enabling DataParallel across {torch.cuda.device_count()} GPUs!")
+        model = torch.nn.DataParallel(model)
 
     tfm = transforms.Compose(
         [
@@ -96,6 +99,38 @@ def load_encoder(encoder_name: str, device: str):
         ]
     )
     return model, tfm, embed_dim
+
+
+class _OpenSlidePatchDataset:
+    """Worker-safe lazy OpenSlide Dataset so PyTorch DataLoader decodes tiles in parallel across CPU cores."""
+
+    def __init__(self, wsi_path: str, coords: list[tuple[int, int]], level: int, read_size: int, tfm: Any):
+        self.wsi_path = wsi_path
+        self.coords = coords
+        self.level = level
+        self.read_size = read_size
+        self.tfm = tfm
+        self._slide = None
+
+    def __len__(self) -> int:
+        return len(self.coords)
+
+    def __getitem__(self, idx: int):
+        if self._slide is None:
+            import openslide
+
+            self._slide = openslide.OpenSlide(self.wsi_path)
+        x0, y0 = self.coords[idx]
+        region = self._slide.read_region((x0, y0), self.level, (self.read_size, self.read_size)).convert("RGB")
+        return self.tfm(region)
+
+    def __del__(self) -> None:
+        if self._slide is not None:
+            try:
+                self._slide.close()
+            except Exception:
+                pass
+            self._slide = None
 
 
 def find_tissue_coords(
@@ -150,12 +185,14 @@ def extract_slide_to_h5(
     tfm: Any,
     device: str,
     patch_size: int = 256,
-    batch_size: int = 128,
+    batch_size: int = 256,
     max_patches: int = 4000,
+    num_workers: int = 4,
 ) -> int:
     import h5py
     import openslide
     import torch
+    from torch.utils.data import DataLoader
 
     slide = openslide.OpenSlide(str(wsi_path))
     try:
@@ -163,36 +200,44 @@ def extract_slide_to_h5(
         if not coords:
             raise RuntimeError(f"No foreground tissue patches found in {wsi_path.name}")
 
-        # Choose best pyramid level <= step0/patch_size
         ds = step0 / float(patch_size)
         level = slide.get_best_level_for_downsample(ds)
         lvl_ds = slide.level_downsamples[level]
         read_size = max(1, int(round(step0 / lvl_ds)))
-
-        feats_list = []
-        with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
-            for start in range(0, len(coords), batch_size):
-                batch_coords = coords[start : start + batch_size]
-                imgs = []
-                for x0, y0 in batch_coords:
-                    region = slide.read_region((x0, y0), level, (read_size, read_size)).convert("RGB")
-                    imgs.append(tfm(region))
-                tensor = torch.stack(imgs, dim=0).to(device, non_blocking=True)
-                emb = model(tensor).float().cpu().numpy()
-                feats_list.append(emb)
-
-        feats = np.concatenate(feats_list, axis=0).astype(np.float16)
-        out_h5.parent.mkdir(parents=True, exist_ok=True)
-        tmp_h5 = out_h5.with_suffix(".tmp.h5")
-        with h5py.File(tmp_h5, "w") as hf:
-            hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
-            hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
-            hf.attrs["patch_size_level0"] = step0
-            hf.attrs["mpp_x"] = mpp_x
-        tmp_h5.replace(out_h5)
-        return len(coords)
     finally:
         slide.close()
+
+    dataset = _OpenSlidePatchDataset(str(wsi_path), coords, level, read_size, tfm)
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=device.startswith("cuda"),
+        prefetch_factor=2 if num_workers > 0 else None,
+        persistent_workers=False,
+    )
+
+    feats_gpu = []
+    is_dp = isinstance(model, torch.nn.DataParallel)
+    n_dp = len(model.device_ids) if is_dp else 1
+    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
+        for batch in loader:
+            tensor = batch.to(device, non_blocking=True)
+            out = model.module(tensor) if (is_dp and tensor.shape[0] < n_dp) else model(tensor)
+            feats_gpu.append(out.to(torch.float16))
+
+    # Single GPU -> CPU transfer for the entire slide!
+    feats = torch.cat(feats_gpu, dim=0).cpu().numpy()
+    out_h5.parent.mkdir(parents=True, exist_ok=True)
+    tmp_h5 = out_h5.with_suffix(".tmp.h5")
+    with h5py.File(tmp_h5, "w") as hf:
+        hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
+        hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
+        hf.attrs["patch_size_level0"] = step0
+        hf.attrs["mpp_x"] = mpp_x
+    tmp_h5.replace(out_h5)
+    return len(coords)
 
 
 def download_gdc_wsi(file_id: str, dest: Path, max_retries: int = 5) -> None:
@@ -239,7 +284,8 @@ def main() -> None:
     parser.add_argument("--start-idx", type=int, default=0, help="Optional slice start index for chunked runs.")
     parser.add_argument("--end-idx", type=int, default=0, help="Optional slice end index (0 = to end).")
     parser.add_argument("--prefetch", type=int, default=2, help="Number of parallel GDC slide downloads prefetched.")
-    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--num-workers", type=int, default=4, help="Parallel OpenSlide CPU tile-decoding workers.")
+    parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--max-patches", type=int, default=4000)
     parser.add_argument("--keep-raw", action="store_true", help="Keep raw .svs after feature extraction.")
     args = parser.parse_args()
@@ -337,6 +383,7 @@ def main() -> None:
                         device=device,
                         batch_size=args.batch_size,
                         max_patches=args.max_patches,
+                        num_workers=args.num_workers,
                     )
                     tqdm.write(f"[OK] {pid}: {n_patches} patches -> {out_h5.name}")
                 except Exception as exc:
