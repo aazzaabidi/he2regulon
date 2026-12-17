@@ -50,38 +50,82 @@ def infer_preservation_from_dicom(dcm_dir: Path) -> str:
     return "Unknown"
 
 
-class _WsiDicomPatchDataset:
-    """Worker-safe lazy WsiDicom Dataset for parallel multi-core DICOM tile decoding."""
+def _iter_wsidicom_batches_threaded(
+    dcm_files: list[str],
+    coords: list[tuple[int, int]],
+    lvl_idx: int,
+    lvl_ds: float,
+    read_size: int,
+    tfm: Any,
+    batch_size: int = 256,
+    num_workers: int = 4,
+    pin_memory: bool = False,
+):
+    """Deadlock-free multi-threaded DICOM tile batch generator (zero fork() with CUDA!)."""
+    import queue
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    import torch
+    from wsidicom import WsiDicom
 
-    def __init__(self, dcm_files: list[str], coords: list[tuple[int, int]], lvl_idx: int, lvl_ds: float, read_size: int, tfm: Any):
-        self.dcm_files = dcm_files
-        self.coords = coords
-        self.lvl_idx = lvl_idx
-        self.lvl_ds = lvl_ds
-        self.read_size = read_size
-        self.tfm = tfm
-        self._slide = None
+    q: queue.Queue = queue.Queue(maxsize=2)
+    stop_evt = threading.Event()
+    tls = threading.local()
+    opened: list[Any] = []
+    opened_lock = threading.Lock()
 
-    def __len__(self) -> int:
-        return len(self.coords)
+    def _decode_one(xy: tuple[int, int]):
+        slide = getattr(tls, "slide", None)
+        if slide is None:
+            slide = WsiDicom.open(dcm_files)
+            tls.slide = slide
+            with opened_lock:
+                opened.append(slide)
+        x0, y0 = xy
+        lx, ly = int(round(x0 / lvl_ds)), int(round(y0 / lvl_ds))
+        region = slide.read_region((lx, ly), lvl_idx, (read_size, read_size)).convert("RGB")
+        return tfm(region)
 
-    def __getitem__(self, idx: int):
-        if self._slide is None:
-            from wsidicom import WsiDicom
+    def _producer() -> None:
+        try:
+            with ThreadPoolExecutor(max_workers=max(1, num_workers)) as pool:
+                for start in range(0, len(coords), batch_size):
+                    if stop_evt.is_set():
+                        break
+                    chunk = coords[start : start + batch_size]
+                    tensors = list(pool.map(_decode_one, chunk))
+                    batch = torch.stack(tensors, dim=0)
+                    if pin_memory:
+                        batch = batch.pin_memory()
+                    q.put(("ok", batch))
+            q.put(("done", None))
+        except Exception as exc:
+            q.put(("err", exc))
+        finally:
+            for s in opened:
+                try:
+                    s.close()
+                except Exception:
+                    pass
 
-            self._slide = WsiDicom.open(self.dcm_files)
-        x0, y0 = self.coords[idx]
-        lx, ly = int(round(x0 / self.lvl_ds)), int(round(y0 / self.lvl_ds))
-        region = self._slide.read_region((lx, ly), self.lvl_idx, (self.read_size, self.read_size)).convert("RGB")
-        return self.tfm(region)
-
-    def __del__(self) -> None:
-        if self._slide is not None:
+    prod_thread = threading.Thread(target=_producer, daemon=True)
+    prod_thread.start()
+    try:
+        while True:
+            tag, payload = q.get()
+            if tag == "done":
+                break
+            if tag == "err":
+                raise payload
+            yield payload
+    finally:
+        stop_evt.set()
+        while not q.empty():
             try:
-                self._slide.close()
-            except Exception:
-                pass
-            self._slide = None
+                q.get_nowait()
+            except queue.Empty:
+                break
+        prod_thread.join(timeout=5.0)
 
 
 def extract_dicom_wsi_to_h5(
@@ -99,7 +143,6 @@ def extract_dicom_wsi_to_h5(
 ) -> tuple[int, str]:
     import h5py
     import torch
-    from torch.utils.data import DataLoader
     from wsidicom import WsiDicom
 
     preservation = infer_preservation_from_dicom(dcm_dir)
@@ -147,22 +190,22 @@ def extract_dicom_wsi_to_h5(
             idx = np.linspace(0, len(coords) - 1, max_patches, dtype=int)
             coords = [coords[i] for i in idx]
 
-    dataset = _WsiDicomPatchDataset(dcm_files, coords, best_lvl_idx, lvl_ds, read_size, tfm)
-    loader = DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=device.startswith("cuda"),
-        prefetch_factor=2 if num_workers > 0 else None,
-        persistent_workers=False,
-    )
-
     feats_gpu = []
     is_dp = isinstance(model, torch.nn.DataParallel)
     n_dp = len(model.device_ids) if is_dp else 1
-    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
-        for batch in loader:
+    use_cuda = device.startswith("cuda")
+    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
+        for batch in _iter_wsidicom_batches_threaded(
+            dcm_files,
+            coords,
+            best_lvl_idx,
+            lvl_ds,
+            read_size,
+            tfm,
+            batch_size=batch_size,
+            num_workers=num_workers,
+            pin_memory=use_cuda,
+        ):
             tensor = batch.to(device, non_blocking=True)
             out = model.module(tensor) if (is_dp and tensor.shape[0] < n_dp) else model(tensor)
             feats_gpu.append(out.to(torch.float16))

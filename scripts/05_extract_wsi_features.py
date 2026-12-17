@@ -101,36 +101,81 @@ def load_encoder(encoder_name: str, device: str):
     return model, tfm, embed_dim
 
 
-class _OpenSlidePatchDataset:
-    """Worker-safe lazy OpenSlide Dataset so PyTorch DataLoader decodes tiles in parallel across CPU cores."""
+def _iter_openslide_batches_threaded(
+    wsi_path: str,
+    coords: list[tuple[int, int]],
+    level: int,
+    read_size: int,
+    tfm: Any,
+    batch_size: int = 256,
+    num_workers: int = 4,
+    pin_memory: bool = False,
+):
+    """Deadlock-free multi-threaded patch batch generator (zero fork() with CUDA/ThreadPool!).
+    OpenSlide (libtiff/libjpeg-turbo) and PIL release the GIL, giving true multi-core decoding
+    overlapped with GPU inference via a 2-batch prefetch queue."""
+    import queue
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    import openslide
+    import torch
 
-    def __init__(self, wsi_path: str, coords: list[tuple[int, int]], level: int, read_size: int, tfm: Any):
-        self.wsi_path = wsi_path
-        self.coords = coords
-        self.level = level
-        self.read_size = read_size
-        self.tfm = tfm
-        self._slide = None
+    q: queue.Queue = queue.Queue(maxsize=2)
+    stop_evt = threading.Event()
+    tls = threading.local()
+    opened: list[Any] = []
+    opened_lock = threading.Lock()
 
-    def __len__(self) -> int:
-        return len(self.coords)
+    def _decode_one(xy: tuple[int, int]):
+        slide = getattr(tls, "slide", None)
+        if slide is None:
+            slide = openslide.OpenSlide(wsi_path)
+            tls.slide = slide
+            with opened_lock:
+                opened.append(slide)
+        region = slide.read_region(xy, level, (read_size, read_size)).convert("RGB")
+        return tfm(region)
 
-    def __getitem__(self, idx: int):
-        if self._slide is None:
-            import openslide
+    def _producer() -> None:
+        try:
+            with ThreadPoolExecutor(max_workers=max(1, num_workers)) as pool:
+                for start in range(0, len(coords), batch_size):
+                    if stop_evt.is_set():
+                        break
+                    chunk = coords[start : start + batch_size]
+                    tensors = list(pool.map(_decode_one, chunk))
+                    batch = torch.stack(tensors, dim=0)
+                    if pin_memory:
+                        batch = batch.pin_memory()
+                    q.put(("ok", batch))
+            q.put(("done", None))
+        except Exception as exc:
+            q.put(("err", exc))
+        finally:
+            for s in opened:
+                try:
+                    s.close()
+                except Exception:
+                    pass
 
-            self._slide = openslide.OpenSlide(self.wsi_path)
-        x0, y0 = self.coords[idx]
-        region = self._slide.read_region((x0, y0), self.level, (self.read_size, self.read_size)).convert("RGB")
-        return self.tfm(region)
-
-    def __del__(self) -> None:
-        if self._slide is not None:
+    prod_thread = threading.Thread(target=_producer, daemon=True)
+    prod_thread.start()
+    try:
+        while True:
+            tag, payload = q.get()
+            if tag == "done":
+                break
+            if tag == "err":
+                raise payload
+            yield payload
+    finally:
+        stop_evt.set()
+        while not q.empty():
             try:
-                self._slide.close()
-            except Exception:
-                pass
-            self._slide = None
+                q.get_nowait()
+            except queue.Empty:
+                break
+        prod_thread.join(timeout=5.0)
 
 
 def find_tissue_coords(
@@ -192,7 +237,6 @@ def extract_slide_to_h5(
     import h5py
     import openslide
     import torch
-    from torch.utils.data import DataLoader
 
     slide = openslide.OpenSlide(str(wsi_path))
     try:
@@ -207,22 +251,21 @@ def extract_slide_to_h5(
     finally:
         slide.close()
 
-    dataset = _OpenSlidePatchDataset(str(wsi_path), coords, level, read_size, tfm)
-    loader = DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=device.startswith("cuda"),
-        prefetch_factor=2 if num_workers > 0 else None,
-        persistent_workers=False,
-    )
-
     feats_gpu = []
     is_dp = isinstance(model, torch.nn.DataParallel)
     n_dp = len(model.device_ids) if is_dp else 1
-    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=device.startswith("cuda")):
-        for batch in loader:
+    use_cuda = device.startswith("cuda")
+    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
+        for batch in _iter_openslide_batches_threaded(
+            str(wsi_path),
+            coords,
+            level,
+            read_size,
+            tfm,
+            batch_size=batch_size,
+            num_workers=num_workers,
+            pin_memory=use_cuda,
+        ):
             tensor = batch.to(device, non_blocking=True)
             out = model.module(tensor) if (is_dp and tensor.shape[0] < n_dp) else model(tensor)
             feats_gpu.append(out.to(torch.float16))
@@ -328,7 +371,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = Path(tempfile.mkdtemp(prefix="he2reg_wsi_"))
 
-    # Filter to pending slides only
+    # Filter to pending slides only; sort smallest-first so extraction starts immediately with fast feedback
     pending = []
     for r in rows:
         pid = r["patient_id"]
@@ -338,26 +381,30 @@ def main() -> None:
         if not r.get("wsi_file_id", ""):
             continue
         pending.append(r)
+    pending.sort(key=lambda r: int(r.get("wsi_file_size") or 10**12))
 
-    print(f"[WSI] Pending slides to extract: {len(pending)} (already cached: {len(rows) - len(pending)})")
+    print(f"[WSI] Pending slides to extract: {len(pending)} (already cached: {len(rows) - len(pending)})", flush=True)
 
-    def _dl_task(row: dict[str, str]) -> tuple[str, Path | None, str]:
+    import time
+
+    def _dl_task(row: dict[str, str]) -> tuple[str, Path | None, str, float]:
+        t0 = time.time()
         pid = row["patient_id"]
         raw_p = tmp_dir / f"{pid}.svs"
         try:
             download_gdc_wsi(row["wsi_file_id"], raw_p)
-            return pid, raw_p, ""
+            return pid, raw_p, "", time.time() - t0
         except Exception as exc:
             if raw_p.exists():
                 raw_p.unlink()
-            return pid, None, str(exc)
+            return pid, None, str(exc), time.time() - t0
 
     try:
         with ThreadPoolExecutor(max_workers=max(1, args.prefetch)) as pool:
             inflight: list[Any] = []
             idx_next = 0
-            # Seed prefetch queue
-            while idx_next < len(pending) and len(inflight) < max(1, args.prefetch) + 1:
+            # Seed prefetch queue (strictly args.prefetch concurrent downloads)
+            while idx_next < len(pending) and len(inflight) < max(1, args.prefetch):
                 inflight.append((pending[idx_next], pool.submit(_dl_task, pending[idx_next])))
                 idx_next += 1
 
@@ -368,13 +415,15 @@ def main() -> None:
                     inflight.append((pending[idx_next], pool.submit(_dl_task, pending[idx_next])))
                     idx_next += 1
 
-                pid, raw_path, dl_err = fut.result()
+                pid, raw_path, dl_err, dl_sec = fut.result()
                 out_h5 = out_dir / f"{pid}.h5"
                 if raw_path is None:
                     tqdm.write(f"[ERR] {pid}: {dl_err}")
                     pbar.update(1)
                     continue
                 try:
+                    t_enc = time.time()
+                    mb = raw_path.stat().st_size / 1e6
                     n_patches = extract_slide_to_h5(
                         raw_path,
                         out_h5,
@@ -385,7 +434,7 @@ def main() -> None:
                         max_patches=args.max_patches,
                         num_workers=args.num_workers,
                     )
-                    tqdm.write(f"[OK] {pid}: {n_patches} patches -> {out_h5.name}")
+                    tqdm.write(f"[OK] {pid} ({mb:.0f}MB): {n_patches} patches | dl={dl_sec:.1f}s enc={time.time()-t_enc:.1f}s")
                 except Exception as exc:
                     tqdm.write(f"[ERR] {pid}: {exc}")
                 finally:
