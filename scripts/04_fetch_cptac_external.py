@@ -14,11 +14,13 @@ import argparse
 import csv
 import json
 import math
+import shutil
+import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +28,7 @@ import numpy as np
 from tqdm import tqdm
 
 GDC_FILES_URL = "https://api.gdc.cancer.gov/files"
+GDC_BATCH_URL = "https://api.gdc.cancer.gov/data"
 GDC_DATA_URL = "https://api.gdc.cancer.gov/data/{file_id}"
 
 
@@ -78,7 +81,7 @@ def download_single_rna(file_id: str, dest: Path, max_retries: int = 4) -> tuple
     url = GDC_DATA_URL.format(file_id=file_id)
     last_err = ""
     for attempt in range(max_retries):
-        req = urllib.request.Request(url, headers={"User-Agent": "he2regulon/0.1"})
+        req = urllib.request.Request(url, headers={"User-Agent": "he2regulon/0.2"})
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 data = resp.read()
@@ -88,8 +91,83 @@ def download_single_rna(file_id: str, dest: Path, max_retries: int = 4) -> tuple
             return file_id, True, "downloaded"
         except Exception as exc:
             last_err = str(exc)
-            time.sleep(1.5 * (2**attempt))
+            time.sleep(2.0 * (2**attempt))
     return file_id, False, last_err
+
+
+def download_gdc_rna_batch(
+    tasks: list[tuple[str, Path]],
+    batch_size: int = 60,
+    max_retries: int = 4,
+    desc: str = "Batch-downloading CPTAC RNA",
+) -> dict[str, tuple[bool, str]]:
+    """Download GDC STAR-Counts TSVs in compressed .tar.gz batches via POST /data."""
+    results: dict[str, tuple[bool, str]] = {}
+    pending: list[tuple[str, Path]] = []
+    for fid, dest in tasks:
+        if dest.exists() and dest.stat().st_size > 10_000:
+            results[fid] = (True, "cached")
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            pending.append((fid, dest))
+
+    if not pending:
+        return results
+
+    chunks = [pending[i : i + batch_size] for i in range(0, len(pending), batch_size)]
+    for c_idx, chunk in enumerate(tqdm(chunks, desc=f"{desc} ({len(pending)} files in {len(chunks)} batches)")):
+        if len(chunk) == 1:
+            fid, dest = chunk[0]
+            _, ok, msg = download_single_rna(fid, dest, max_retries=max_retries)
+            results[fid] = (ok, msg)
+            continue
+
+        fid_to_dest = {fid: dest for fid, dest in chunk}
+        payload = json.dumps({"ids": list(fid_to_dest.keys())}).encode("utf-8")
+        last_err = ""
+        for attempt in range(max_retries):
+            tmp_tar = Path(tempfile.gettempdir()) / f"gdc_cptac_batch_{c_idx}_{attempt}.tar.gz"
+            try:
+                req = urllib.request.Request(
+                    GDC_BATCH_URL,
+                    data=payload,
+                    headers={"Content-Type": "application/json", "User-Agent": "he2regulon/0.2"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=300) as resp, tmp_tar.open("wb") as out:
+                    shutil.copyfileobj(resp, out, length=1024 * 1024)
+                with tarfile.open(tmp_tar, mode="r:*") as tf:
+                    for member in tf.getmembers():
+                        if not member.isfile():
+                            continue
+                        parts = Path(member.name).parts
+                        fid = parts[0] if parts else ""
+                        if fid not in fid_to_dest:
+                            continue
+                        dest = fid_to_dest[fid]
+                        src_f = tf.extractfile(member)
+                        if src_f is None:
+                            continue
+                        tmp_dst = dest.with_suffix(".tmp")
+                        with src_f, tmp_dst.open("wb") as dst_f:
+                            shutil.copyfileobj(src_f, dst_f, length=1024 * 1024)
+                        tmp_dst.replace(dest)
+                        results[fid] = (True, "batch")
+                break
+            except Exception as exc:
+                last_err = str(exc)
+                time.sleep(2.5 * (2**attempt))
+            finally:
+                if tmp_tar.exists():
+                    tmp_tar.unlink(missing_ok=True)
+
+        for fid, dest in chunk:
+            if fid not in results or not results[fid][0]:
+                _, ok, msg = download_single_rna(fid, dest, max_retries=3)
+                results[fid] = (ok, msg if ok else f"batch_err={last_err}; single_err={msg}")
+        time.sleep(0.5)
+
+    return results
 
 
 def parse_star_counts_tpm(tsv_path: Path) -> dict[str, float]:
@@ -232,21 +310,17 @@ def main() -> None:
     print(f"[CPTAC] Stages: {Counter(r['stage'] or 'Unknown' for r in rows).most_common(6)}")
     print(f"[CPTAC] Saved manifest -> {cohort_csv}")
 
-    # Download RNA-seq files
+    # Batch-download RNA-seq files via GDC POST /data (.tar.gz archives)
     rna_dir = Path("data/raw/cptac_rna_star")
+    tasks = [(r["rna_file_id"], rna_dir / f"{r['patient_id']}_{r['rna_file_id']}.tsv") for r in rows]
+    dl_status = download_gdc_rna_batch(tasks, batch_size=60, max_retries=4, desc="Batch-downloading CPTAC RNA")
     ok_rows: list[tuple[dict[str, Any], Path]] = []
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {
-            pool.submit(download_single_rna, r["rna_file_id"], rna_dir / f"{r['patient_id']}_{r['rna_file_id']}.tsv"): r
-            for r in rows
-        }
-        for fut in tqdm(as_completed(futs), total=len(futs), desc="Downloading CPTAC RNA"):
-            fid, ok, msg = fut.result()
-            r = futs[fut]
-            if ok:
-                ok_rows.append((r, rna_dir / f"{r['patient_id']}_{fid}.tsv"))
-            else:
-                print(f"[WARN] Failed {r['patient_id']} ({fid}): {msg}")
+    for (fid, path), r in zip(tasks, rows):
+        ok, msg = dl_status.get(fid, (False, "missing"))
+        if ok:
+            ok_rows.append((r, path))
+        else:
+            print(f"[WARN] Failed {r['patient_id']} ({fid}): {msg}")
 
     ok_rows.sort(key=lambda x: x[0]["patient_id"])
     print(f"[CPTAC] Parsing {len(ok_rows)} STAR-Counts TSVs ...")
