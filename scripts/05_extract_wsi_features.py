@@ -19,11 +19,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import shutil
 import tempfile
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+# Enable NVIDIA cuCIM cuslide2 (nvImageCodec GPU JPEG/JPEG2000/TIFF decompression) before any cucim import
+os.environ.setdefault("ENABLE_CUSLIDE2", "1")
 
 import numpy as np
 from tqdm import tqdm
@@ -99,6 +103,62 @@ def load_encoder(encoder_name: str, device: str):
         ]
     )
     return model, tfm, embed_dim
+
+
+_CUCIM_STATUS_LOGGED = False
+
+
+def _iter_cucim_gpu_batches(
+    wsi_path: str,
+    coords: list[tuple[int, int]],
+    level: int,
+    lvl_ds: float,
+    read_size: int,
+    batch_size: int = 256,
+    num_workers: int = 4,
+):
+    """Hardware-accelerated GPU .svs decompression via NVIDIA cuCIM + cuslide2 (nvImageCodec/nvJPEG).
+    Yields CUDA uint8 tensors (B, H, W, 3) directly in GPU memory with zero CPU JPEG decoding."""
+    global _CUCIM_STATUS_LOGGED
+    import torch
+    from cucim import CuImage
+
+    cu = CuImage(wsi_path)
+    res = cu.resolutions
+    if level >= int(res["level_count"]) or abs(float(res["level_downsamples"][level]) - float(lvl_ds)) > 0.05:
+        raise RuntimeError("cuCIM pyramid level mismatch -> fallback to OpenSlide")
+
+    if not _CUCIM_STATUS_LOGGED:
+        print("[WSI] GPU WSI decompression ENABLED via NVIDIA cuCIM (cuslide2 / nvImageCodec)!", flush=True)
+        _CUCIM_STATUS_LOGGED = True
+
+    # Process in chunked calls so GPU memory stays bounded even for 2000+ patches
+    for start in range(0, len(coords), batch_size):
+        chunk = coords[start : start + batch_size]
+        gen = cu.read_region(
+            location=chunk,
+            size=(read_size, read_size),
+            level=level,
+            num_workers=max(1, num_workers),
+            batch_size=len(chunk),
+            device="cuda",
+        )
+        buf = []
+        for reg in gen:
+            if hasattr(reg, "__cuda_array_interface__"):
+                t = torch.as_tensor(reg, device="cuda")
+            elif hasattr(reg, "__dlpack__"):
+                t = torch.from_dlpack(reg)
+            else:
+                t = torch.from_numpy(np.asarray(reg)).to("cuda", non_blocking=True)
+            if t.shape[-1] > 3:
+                t = t[..., :3]
+            if t.ndim == 4:
+                yield t
+            else:
+                buf.append(t)
+        if buf:
+            yield torch.stack(buf, dim=0)
 
 
 def _iter_openslide_batches_threaded(
@@ -261,24 +321,53 @@ def extract_slide_to_h5(
     use_cuda = device.startswith("cuda")
     mean_t = torch.tensor((0.485, 0.456, 0.406), device=device, dtype=torch.float32).view(1, 3, 1, 1)
     std_t = torch.tensor((0.229, 0.224, 0.225), device=device, dtype=torch.float32).view(1, 3, 1, 1)
-    with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
-        for batch in _iter_openslide_batches_threaded(
-            str(wsi_path),
-            coords,
-            level,
-            read_size,
-            img_size=224,
-            batch_size=batch_size,
-            num_workers=num_workers,
-            pin_memory=use_cuda,
-        ):
-            # Resize + float conversion + ImageNet normalization all on GPU!
-            x = batch.to(device, non_blocking=True).permute(0, 3, 1, 2).to(torch.float32).div_(255.0)
-            if x.shape[-2:] != (224, 224):
-                x = F.interpolate(x, size=(224, 224), mode="bilinear", align_corners=False, antialias=True)
-            x = (x - mean_t) / std_t
-            out = model.module(x) if (is_dp and x.shape[0] < n_dp) else model(x)
-            feats_gpu.append(out.to(torch.float16))
+
+    def _encode_batch(batch: torch.Tensor) -> torch.Tensor:
+        # Resize + float conversion + ImageNet normalization all on GPU!
+        x = batch.to(device, non_blocking=True) if batch.device.type != "cuda" else batch
+        x = x.permute(0, 3, 1, 2).to(torch.float32).div_(255.0)
+        if x.shape[-2:] != (224, 224):
+            x = F.interpolate(x, size=(224, 224), mode="bilinear", align_corners=False, antialias=True)
+        x = (x - mean_t) / std_t
+        out = model.module(x) if (is_dp and x.shape[0] < n_dp) else model(x)
+        return out.to(torch.float16)
+
+    decoded_on_gpu = False
+    if use_cuda:
+        try:
+            with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=True):
+                for batch in _iter_cucim_gpu_batches(
+                    str(wsi_path),
+                    coords,
+                    level,
+                    lvl_ds,
+                    read_size,
+                    batch_size=batch_size,
+                    num_workers=num_workers,
+                ):
+                    feats_gpu.append(_encode_batch(batch))
+            decoded_on_gpu = len(feats_gpu) > 0
+        except Exception as exc:
+            global _CUCIM_STATUS_LOGGED
+            if not _CUCIM_STATUS_LOGGED:
+                print(f"[WSI] cuCIM GPU decode unavailable ({exc}) -> using threaded OpenSlide + GPU resize.", flush=True)
+                _CUCIM_STATUS_LOGGED = True
+            feats_gpu = []
+            decoded_on_gpu = False
+
+    if not decoded_on_gpu:
+        with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
+            for batch in _iter_openslide_batches_threaded(
+                str(wsi_path),
+                coords,
+                level,
+                read_size,
+                img_size=224,
+                batch_size=batch_size,
+                num_workers=num_workers,
+                pin_memory=use_cuda,
+            ):
+                feats_gpu.append(_encode_batch(batch))
 
     # Single GPU -> CPU transfer for the entire slide!
     feats = torch.cat(feats_gpu, dim=0).cpu().numpy()
