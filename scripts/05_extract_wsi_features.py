@@ -168,6 +168,18 @@ def _iter_cucim_gpu_batches(
     if level >= int(res["level_count"]) or abs(float(res["level_downsamples"][level]) - float(lvl_ds)) > 0.05:
         raise RuntimeError("cuCIM pyramid level mismatch -> fallback to OpenSlide")
 
+    # Reject Aperio JPEG2000 (33003 / 33005) BEFORE batch decode so cuslide2 never returns silent black patches
+    comp_str = str(cu.metadata.get("cucim", {}).get("compression", "")).lower()
+    if any(k in comp_str for k in ("33003", "33005", "jp2", "jpeg2000")):
+        raise RuntimeError(f"Aperio JP2K ({comp_str}) -> OpenSlide")
+
+    # 1-patch probe to verify non-zero GPU decode before running full slide
+    p_sz = min(64, read_size)
+    probe = cu.read_region(location=coords[0], size=(p_sz, p_sz), level=level, device="cuda")
+    probe_t = torch.as_tensor(probe, device="cuda") if hasattr(probe, "__cuda_array_interface__") else torch.from_numpy(np.asarray(probe))
+    if int(probe_t.max().item()) == 0:
+        raise RuntimeError("cuCIM probe returned all-zero pixels -> OpenSlide")
+
     if not _CUCIM_STATUS_LOGGED:
         print("[WSI] GPU WSI decompression ENABLED via NVIDIA cuCIM (cuslide2 / nvImageCodec)!", flush=True)
         _CUCIM_STATUS_LOGGED = True
@@ -194,11 +206,16 @@ def _iter_cucim_gpu_batches(
             if t.shape[-1] > 3:
                 t = t[..., :3]
             if t.ndim == 4:
+                if start == 0 and int(t.max().item()) == 0:
+                    raise RuntimeError("cuCIM batch returned all-zero pixels -> OpenSlide")
                 yield t
             else:
                 buf.append(t)
         if buf:
-            yield torch.stack(buf, dim=0)
+            stacked = torch.stack(buf, dim=0)
+            if start == 0 and int(stacked.max().item()) == 0:
+                raise RuntimeError("cuCIM batch returned all-zero pixels -> OpenSlide")
+            yield stacked
 
 
 def _iter_openslide_batches_threaded(
@@ -336,7 +353,7 @@ def extract_slide_to_h5(
     batch_size: int = 256,
     max_patches: int = 4000,
     num_workers: int = 4,
-) -> int:
+) -> tuple[int, str]:
     import h5py
     import openslide
     import torch
@@ -387,11 +404,7 @@ def extract_slide_to_h5(
                 ):
                     feats_gpu.append(_encode_batch(batch))
             decoded_on_gpu = len(feats_gpu) > 0
-        except Exception as exc:
-            global _CUCIM_STATUS_LOGGED
-            if not _CUCIM_STATUS_LOGGED:
-                print(f"[WSI] cuCIM GPU decode unavailable ({exc}) -> using threaded OpenSlide + GPU resize.", flush=True)
-                _CUCIM_STATUS_LOGGED = True
+        except Exception:
             feats_gpu = []
             decoded_on_gpu = False
 
@@ -418,8 +431,9 @@ def extract_slide_to_h5(
         hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
         hf.attrs["patch_size_level0"] = step0
         hf.attrs["mpp_x"] = mpp_x
+        hf.attrs["decoder"] = "cucim_gpu" if decoded_on_gpu else "openslide_cpu"
     tmp_h5.replace(out_h5)
-    return len(coords)
+    return len(coords), ("GPU-cuCIM" if decoded_on_gpu else "OpenSlide")
 
 
 def download_gdc_wsi(file_id: str, dest: Path, max_retries: int = 5) -> None:
@@ -510,17 +524,30 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = Path(tempfile.mkdtemp(prefix="he2reg_wsi_"))
 
-    # Filter to pending slides only; sort smallest-first so extraction starts immediately with fast feedback
+    # Filter to pending slides only (auto-requeue any corrupted all-constant .h5); sort smallest-first
+    import h5py
+
     pending = []
+    purged = 0
     for r in rows:
         pid = r["patient_id"]
         out_h5 = out_dir / f"{pid}.h5"
         if out_h5.exists() and out_h5.stat().st_size > 1024:
-            continue
+            try:
+                with h5py.File(out_h5, "r") as hf:
+                    f_sample = hf["features"][: min(32, len(hf["features"]))].astype(np.float32)
+                if len(f_sample) > 1 and float(f_sample.std(axis=0).mean()) > 1e-4:
+                    continue
+            except Exception:
+                pass
+            out_h5.unlink(missing_ok=True)
+            purged += 1
         if not r.get("wsi_file_id", ""):
             continue
         pending.append(r)
     pending.sort(key=lambda r: int(r.get("wsi_file_size") or 10**12))
+    if purged:
+        print(f"[WSI] Purged {purged} degenerate/black-patch .h5 files for clean re-extraction.", flush=True)
 
     print(f"[WSI] Pending slides to extract: {len(pending)} (already cached: {len(rows) - len(pending)})", flush=True)
 
@@ -563,7 +590,7 @@ def main() -> None:
                 try:
                     t_enc = time.time()
                     mb = raw_path.stat().st_size / 1e6
-                    n_patches = extract_slide_to_h5(
+                    n_patches, dec_tag = extract_slide_to_h5(
                         raw_path,
                         out_h5,
                         model,
@@ -573,7 +600,7 @@ def main() -> None:
                         max_patches=args.max_patches,
                         num_workers=args.num_workers,
                     )
-                    tqdm.write(f"[OK] {pid} ({mb:.0f}MB): {n_patches} patches | dl={dl_sec:.1f}s enc={time.time()-t_enc:.1f}s")
+                    tqdm.write(f"[OK] {pid} ({mb:.0f}MB, {dec_tag}): {n_patches} patches | dl={dl_sec:.1f}s enc={time.time()-t_enc:.1f}s")
                 except Exception as exc:
                     tqdm.write(f"[ERR] {pid}: {exc}")
                 finally:
