@@ -41,18 +41,25 @@ class GatedAttentionMIL(nn.Module):
         self.attn_w = nn.Linear(d_attn, 1)
 
     def forward(self, bag: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
-        """Supports BOTH single unbatched bag (M, d_in) AND batched padded tensor (B, M, d_in) + mask (B, M)."""
+        """Supports BOTH single unbatched bag (M, d_in) AND batched padded tensor (B, M, d_in) + mask (B, M).
+        Combines gated attention pooling with a masked mean-pool skip connection so slide-level bulk RNA
+        targets and morphological classifiers benefit from both focal and whole-slide tissue context."""
         h = self.proj(bag)
         a = self.attn_w(torch.tanh(self.attn_v(h)) * torch.sigmoid(self.attn_u(h))).squeeze(-1)
         if bag.ndim == 2:
             weights = F.softmax(a, dim=0)
-            z = torch.sum(weights.unsqueeze(-1) * h, dim=0)
-            return z, weights
+            z_attn = torch.sum(weights.unsqueeze(-1) * h, dim=0)
+            z_mean = h.mean(dim=0)
+            return 0.5 * z_attn + 0.5 * z_mean, weights
         if mask is not None:
             a = a.masked_fill(~mask, -1e4)
+            mf = mask.unsqueeze(-1).to(h.dtype)
+            z_mean = (h * mf).sum(dim=1) / mf.sum(dim=1).clamp(min=1.0)
+        else:
+            z_mean = h.mean(dim=1)
         weights = F.softmax(a, dim=1)
-        z = torch.sum(weights.unsqueeze(-1) * h, dim=1)
-        return z, weights
+        z_attn = torch.sum(weights.unsqueeze(-1) * h, dim=1)
+        return 0.5 * z_attn + 0.5 * z_mean, weights
 
 
 def regulon_loss(r_pred: torch.Tensor, r_true: torch.Tensor, lambda_corr: float = 0.5) -> torch.Tensor:

@@ -242,16 +242,21 @@ def score_collectri_rank_ulm(
     g2i = {g: idx for idx, g in enumerate(sub_genes)}
     G = len(sub_genes)
 
-    # Parse CollecTRI monomer interactions
+    # Parse CollecTRI monomer interactions (exact signed is_stimulation / is_inhibition matching Stage 1!)
     tf_edges: dict[str, dict[int, float]] = {}
     with prior_tsv.open("r", encoding="utf-8") as f:
         for row in csv.DictReader(f, delimiter="\t"):
-            tf = row.get("source_genesymbol", row.get("source", ""))
-            tgt = row.get("target_genesymbol", row.get("target", ""))
-            if not tf or "_" in tf or "COMPLEX:" in tf or tgt not in g2i:
+            tf = (row.get("source_genesymbol") or row.get("source") or "").strip()
+            tgt = (row.get("target_genesymbol") or row.get("target") or "").strip()
+            if not tf or not tgt or tf == tgt or "_" in tf or "COMPLEX:" in tf or tgt not in g2i:
                 continue
-            mor = float(row.get("weight", row.get("mor", 1.0)))
-            tf_edges.setdefault(tf, {})[g2i[tgt]] = 1.0 if mor >= 0 else -1.0
+            if "is_stimulation" in row or "is_inhibition" in row:
+                is_stim = row.get("is_stimulation") in ("1", "True", "true")
+                is_inhib = row.get("is_inhibition") in ("1", "True", "true")
+                mor = -1.0 if (is_inhib and not is_stim) else 1.0
+            else:
+                mor = 1.0 if float(row.get("weight", row.get("mor", 1.0))) >= 0 else -1.0
+            tf_edges.setdefault(tf, {})[g2i[tgt]] = mor
 
     cands = [(tf, edges) for tf, edges in tf_edges.items() if len(edges) >= 15]
     cands.sort(key=lambda kv: (-len(kv[1]), kv[0]))
@@ -360,32 +365,36 @@ def train_mil_regulon_regressor(
     R_va: np.ndarray,
     d_in: int,
     device: str,
-    epochs: int = 50,
-    patience: int = 8,
+    epochs: int = 60,
+    patience: int = 12,
     batch_size: int = 32,
-    lr: float = 3e-4,
-    lambda_corr: float = 0.5,
+    lr: float = 5e-4,
+    lambda_corr: float = 1.0,
     seed: int = 42,
     save_path: Path | None = None,
-) -> tuple[TwoStageRegulonClassifier, np.ndarray]:
+) -> tuple[TwoStageRegulonClassifier, np.ndarray, np.ndarray, np.ndarray]:
     torch.manual_seed(seed)
     np.random.seed(seed)
     K = R_tr.shape[1]
     use_amp = device.startswith("cuda")
-    model = TwoStageRegulonClassifier(d_in=d_in, n_regulons=K).to(device)
+    model = TwoStageRegulonClassifier(d_in=d_in, n_regulons=K, dropout=0.35).to(device)
     params = list(model.mil_reg.parameters()) + list(model.reg_head.parameters())
-    opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    # Leak-free internal validation split strictly within tr_idx for early stopping & best checkpoint
+    # Leak-free internal validation split + per-TF z-standardization strictly on sub_tr!
     sub_tr, sub_va = _split_internal_val(len(tr_idx), y=None, val_frac=0.15, seed=seed + 1000)
-    R_sub_tr_t = torch.as_tensor(R_tr[sub_tr], dtype=torch.float32, device=device)
-    R_sub_va_np = R_tr[sub_va]
+    t_mu = R_tr[sub_tr].mean(axis=0).astype(np.float32)
+    t_sd = np.maximum(R_tr[sub_tr].std(axis=0), 1e-6).astype(np.float32)
+    R_sub_tr_z = ((R_tr[sub_tr] - t_mu[None, :]) / t_sd[None, :]).astype(np.float32)
+    R_sub_va_z = ((R_tr[sub_va] - t_mu[None, :]) / t_sd[None, :]).astype(np.float32)
+
+    R_sub_tr_t = torch.as_tensor(R_sub_tr_z, dtype=torch.float32, device=device)
     tr_sub_idx = tr_idx[sub_tr]
     va_sub_idx = tr_idx[sub_va]
 
-    best_loss, best_state, no_improve = float("inf"), None, 0
+    best_score, best_state, no_improve = -float("inf"), None, 0
     best_ep = 0
     n_sub = len(tr_sub_idx)
     rng = np.random.default_rng(seed)
@@ -395,7 +404,7 @@ def train_mil_regulon_regressor(
         order = rng.permutation(n_sub)
         for s in range(0, n_sub, batch_size):
             loc = order[s : s + batch_size]
-            if len(loc) < 3:
+            if len(loc) < 4:
                 continue
             xb, mb = _slice_bags(X_pad, mask, tr_sub_idx[loc], device)
             y_b = R_sub_tr_t[loc]
@@ -410,10 +419,12 @@ def train_mil_regulon_regressor(
             scaler.update()
         sched.step()
 
-        va_preds_arr = predict_regulons_batched(model, X_pad, mask, va_sub_idx, device)
-        va_loss = float(np.mean((va_preds_arr - R_sub_va_np) ** 2))
-        if va_loss < best_loss - 1e-5:
-            best_loss = va_loss
+        va_preds_z = predict_regulons_batched(model, X_pad, mask, va_sub_idx, device)
+        va_r = float(np.nanmean([pearson_r_np(R_sub_va_z[:, k], va_preds_z[:, k]) for k in range(K)]))
+        va_mse = float(np.mean((va_preds_z - R_sub_va_z) ** 2))
+        val_score = va_r - 0.25 * va_mse
+        if val_score > best_score + 1e-4:
+            best_score = val_score
             best_ep = ep + 1
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             no_improve = 0
@@ -426,8 +437,12 @@ def train_mil_regulon_regressor(
         model.load_state_dict(best_state)
         if save_path is not None:
             save_path.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"state_dict": best_state, "best_epoch": best_ep, "best_val_mse": best_loss}, save_path)
-    return model, predict_regulons_batched(model, X_pad, mask, va_idx, device)
+            torch.save(
+                {"state_dict": best_state, "target_mu": t_mu, "target_sd": t_sd, "best_epoch": best_ep, "best_val_score": best_score},
+                save_path,
+            )
+    va_out = predict_regulons_batched(model, X_pad, mask, va_idx, device) * t_sd[None, :] + t_mu[None, :]
+    return model, va_out, t_mu, t_sd
 
 
 def train_blackbox_abmil(
@@ -438,10 +453,10 @@ def train_blackbox_abmil(
     va_idx: np.ndarray,
     d_in: int,
     device: str,
-    epochs: int = 50,
-    patience: int = 8,
+    epochs: int = 60,
+    patience: int = 12,
     batch_size: int = 32,
-    lr: float = 3e-4,
+    lr: float = 2e-4,
     seed: int = 42,
     save_path: Path | None = None,
 ) -> tuple[nn.Module, np.ndarray]:
@@ -452,7 +467,7 @@ def train_blackbox_abmil(
     class BlackBoxABMIL(nn.Module):
         def __init__(self):
             super().__init__()
-            self.mil = GatedAttentionMIL(d_in=d_in, d_hidden=256, d_attn=128, dropout=0.25)
+            self.mil = GatedAttentionMIL(d_in=d_in, d_hidden=256, d_attn=128, dropout=0.35)
             self.head = nn.Linear(256, 1)
 
         def forward(self, bags: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
@@ -467,12 +482,12 @@ def train_blackbox_abmil(
     pos_weight = torch.tensor([(y_sub_tr == 0).sum() / max(1, (y_sub_tr == 1).sum())], dtype=torch.float32, device=device)
     y_sub_tr_t = torch.as_tensor(y_sub_tr, dtype=torch.float32, device=device)
     y_sub_va_t = torch.as_tensor(y_sub_va, dtype=torch.float32, device=device)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     rng = np.random.default_rng(seed)
 
-    best_loss, best_state, no_improve, best_ep = float("inf"), None, 0, 0
+    best_score, best_state, no_improve, best_ep = -float("inf"), None, 0, 0
     for ep in range(epochs):
         model.train()
         order = rng.permutation(len(tr_sub_idx))
@@ -491,10 +506,13 @@ def train_blackbox_abmil(
             scaler.update()
         sched.step()
 
-        va_lg = torch.as_tensor(predict_blackbox_batched(model, X_pad, mask, va_sub_idx, device), dtype=torch.float32, device=device)
-        va_loss = float(F.binary_cross_entropy_with_logits(va_lg, y_sub_va_t, pos_weight=pos_weight).item())
-        if va_loss < best_loss - 1e-5:
-            best_loss = va_loss
+        va_lg_np = predict_blackbox_batched(model, X_pad, mask, va_sub_idx, device)
+        va_lg = torch.as_tensor(va_lg_np, dtype=torch.float32, device=device)
+        va_bce = float(F.binary_cross_entropy_with_logits(va_lg, y_sub_va_t, pos_weight=pos_weight).item())
+        va_auc = float(roc_auc_score(y_sub_va, va_lg_np)) if len(np.unique(y_sub_va)) == 2 else 0.5
+        val_score = va_auc - 0.1 * va_bce
+        if val_score > best_score + 1e-4:
+            best_score = val_score
             best_ep = ep + 1
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             no_improve = 0
@@ -507,7 +525,7 @@ def train_blackbox_abmil(
         model.load_state_dict(best_state)
         if save_path is not None:
             save_path.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"state_dict": best_state, "best_epoch": best_ep, "best_val_bce": best_loss}, save_path)
+            torch.save({"state_dict": best_state, "best_epoch": best_ep, "best_val_score": best_score}, save_path)
     return model, predict_blackbox_batched(model, X_pad, mask, va_idx, device)
 
 
@@ -616,8 +634,8 @@ def main() -> None:
     parser.add_argument("--cptac-feats", default="data/features/cptac_crc_uni")
     parser.add_argument("--cellvit-csv", default="data/processed/cellvit_fractions.csv")
     parser.add_argument("--out-dir", default="results/stages2_3_4")
-    parser.add_argument("--epochs", type=int, default=50)
-    parser.add_argument("--patience", type=int, default=8, help="Early-stopping patience on leak-free internal val split.")
+    parser.add_argument("--epochs", type=int, default=60)
+    parser.add_argument("--patience", type=int, default=12, help="Early-stopping patience on leak-free internal val split.")
     parser.add_argument("--max-patches", type=int, default=2000)
     parser.add_argument("--r-gate", type=float, default=0.30)
     args = parser.parse_args()
@@ -741,7 +759,7 @@ def main() -> None:
         for inf in inner_folds:
             itr_loc = np.where(folds[tr_idx] != inf)[0]
             iva_loc = np.where(folds[tr_idx] == inf)[0]
-            _, r_iva = train_mil_regulon_regressor(
+            _, r_iva, _, _ = train_mil_regulon_regressor(
                 X_tcga_pad,
                 M_tcga_pad,
                 tr_idx[itr_loc],
@@ -750,7 +768,7 @@ def main() -> None:
                 R_tr_all[iva_loc],
                 d_in=d_in,
                 device=device,
-                epochs=max(25, args.epochs - 10),
+                epochs=max(30, args.epochs - 10),
                 patience=args.patience,
                 seed=100 * vf + inf,
             )
@@ -763,10 +781,13 @@ def main() -> None:
             top_k = np.argsort(r_inner)[-15:]
             gate_mask = np.zeros(100, dtype=np.float32)
             gate_mask[top_k] = 1.0
-        print(f"[Fold {vf}] Inner-CV gate r > {args.r_gate}: {int(gate_mask.sum())}/100 active TFs (median r={np.median(r_inner):.3f})")
+        print(
+            f"[Fold {vf}] Inner-CV gate r > {args.r_gate}: {int(gate_mask.sum())}/100 active TFs "
+            f"(median r={np.median(r_inner):.3f}, max r={np.nanmax(r_inner):.3f})"
+        )
 
         # Outer fold MIL regulon regressor (saves best model checkpoint!)
-        model_reg, R_va_pred = train_mil_regulon_regressor(
+        model_reg, R_va_pred, reg_t_mu, reg_t_sd = train_mil_regulon_regressor(
             X_tcga_pad,
             M_tcga_pad,
             tr_idx,
@@ -781,10 +802,14 @@ def main() -> None:
             save_path=ckpt_dir / f"stage1b_regulon_fold{vf}.pt",
         )
         R_tcga_pred_oof[va_idx] = R_va_pred
+        r_va_outer = np.array([pearson_r_np(R_va[:, k], R_va_pred[:, k]) for k in range(100)])
+        top5 = np.argsort(r_va_outer)[-5:][::-1]
+        top5_str = ", ".join(f"{tf_names_ref[k]}:{r_va_outer[k]:.2f}" for k in top5)
+        print(f"[Fold {vf}] Outer OOF median r={np.nanmedian(r_va_outer):.3f} | top-5: {top5_str}")
 
         R_cp_pred = None
         if len(cptac_pids):
-            R_cp_pred = predict_regulons_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
+            R_cp_pred = predict_regulons_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device) * reg_t_sd[None, :] + reg_t_mu[None, :]
             R_cptac_pred_folds.append(R_cp_pred)
 
         # --- Stage 4A (Cross-fitted Linear TF-Only) + Black-Box + Stage 4B (Residual) ---
@@ -836,6 +861,11 @@ def main() -> None:
                 save_path=ckpt_dir / f"blackbox_abmil_{tname}_fold{vf}.pt",
             )
             stage4_oof[tname]["blackbox"][va_global] = l_bb_va
+            if len(np.unique(y_vec[va_global])) == 2:
+                print(
+                    f"  [Fold {vf} | {tname}] TF-Only AUROC={roc_auc_score(y_vec[va_global], l_reg_va):.3f} | "
+                    f"BlackBox AUROC={roc_auc_score(y_vec[va_global], l_bb_va):.3f}"
+                )
 
             # Second independent black-box architecture (MeanPool-MLP) for multi-architecture Stage 3 audit
             stage4_oof[tname]["meanpool_mlp"][va_global] = train_meanpool_mlp(
@@ -1021,6 +1051,7 @@ def main() -> None:
                 if len(np.unique(y_vec[fm])) == 2:
                     per_fold[f"fold_{vf}"] = round(float(roc_auc_score(y_vec[fm], stage4_oof[tname][mname][fm])), 4)
             res_t["per_fold_auroc"] = per_fold
+            res_t["mean_per_fold_auroc"] = round(float(np.mean(list(per_fold.values()))), 4) if per_fold else float("nan")
             res_t["non_inferior_point"] = bool(res_t["delta_auroc"] >= -0.025)
             res_t["non_inferior_ci95"] = bool(res_t["delta_ci_95"][0] >= -0.025)
             s4_summary[tname]["tcga"][mname] = res_t
