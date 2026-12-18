@@ -106,18 +106,18 @@ def _iter_openslide_batches_threaded(
     coords: list[tuple[int, int]],
     level: int,
     read_size: int,
-    tfm: Any,
+    img_size: int = 224,
     batch_size: int = 256,
     num_workers: int = 4,
     pin_memory: bool = False,
 ):
-    """Deadlock-free multi-threaded patch batch generator (zero fork() with CUDA/ThreadPool!).
-    OpenSlide (libtiff/libjpeg-turbo) and PIL release the GIL, giving true multi-core decoding
-    overlapped with GPU inference via a 2-batch prefetch queue."""
+    """Deadlock-free multi-threaded uint8 patch batch generator (zero fork(), zero PyTorch CPU ops in workers!).
+    Offloads Resize + ToTensor + Normalize to GPU for ~2x faster extraction on CPU-limited Kaggle T4x2."""
     import queue
     import threading
     from concurrent.futures import ThreadPoolExecutor
     import openslide
+    from PIL import Image
     import torch
 
     q: queue.Queue = queue.Queue(maxsize=2)
@@ -125,8 +125,9 @@ def _iter_openslide_batches_threaded(
     tls = threading.local()
     opened: list[Any] = []
     opened_lock = threading.Lock()
+    cpu_resize = read_size > 512  # Guard RAM only for rare 80x slides (read_size > 512)
 
-    def _decode_one(xy: tuple[int, int]):
+    def _decode_one(xy: tuple[int, int]) -> np.ndarray:
         slide = getattr(tls, "slide", None)
         if slide is None:
             slide = openslide.OpenSlide(wsi_path)
@@ -134,7 +135,9 @@ def _iter_openslide_batches_threaded(
             with opened_lock:
                 opened.append(slide)
         region = slide.read_region(xy, level, (read_size, read_size)).convert("RGB")
-        return tfm(region)
+        if cpu_resize:
+            region = region.resize((img_size, img_size), Image.BILINEAR)
+        return np.asarray(region, dtype=np.uint8)
 
     def _producer() -> None:
         try:
@@ -143,8 +146,8 @@ def _iter_openslide_batches_threaded(
                     if stop_evt.is_set():
                         break
                     chunk = coords[start : start + batch_size]
-                    tensors = list(pool.map(_decode_one, chunk))
-                    batch = torch.stack(tensors, dim=0)
+                    arrs = list(pool.map(_decode_one, chunk))
+                    batch = torch.from_numpy(np.stack(arrs, axis=0))
                     if pin_memory:
                         batch = batch.pin_memory()
                     q.put(("ok", batch))
@@ -237,6 +240,7 @@ def extract_slide_to_h5(
     import h5py
     import openslide
     import torch
+    import torch.nn.functional as F
 
     slide = openslide.OpenSlide(str(wsi_path))
     try:
@@ -255,19 +259,25 @@ def extract_slide_to_h5(
     is_dp = isinstance(model, torch.nn.DataParallel)
     n_dp = len(model.device_ids) if is_dp else 1
     use_cuda = device.startswith("cuda")
+    mean_t = torch.tensor((0.485, 0.456, 0.406), device=device, dtype=torch.float32).view(1, 3, 1, 1)
+    std_t = torch.tensor((0.229, 0.224, 0.225), device=device, dtype=torch.float32).view(1, 3, 1, 1)
     with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
         for batch in _iter_openslide_batches_threaded(
             str(wsi_path),
             coords,
             level,
             read_size,
-            tfm,
+            img_size=224,
             batch_size=batch_size,
             num_workers=num_workers,
             pin_memory=use_cuda,
         ):
-            tensor = batch.to(device, non_blocking=True)
-            out = model.module(tensor) if (is_dp and tensor.shape[0] < n_dp) else model(tensor)
+            # Resize + float conversion + ImageNet normalization all on GPU!
+            x = batch.to(device, non_blocking=True).permute(0, 3, 1, 2).to(torch.float32).div_(255.0)
+            if x.shape[-2:] != (224, 224):
+                x = F.interpolate(x, size=(224, 224), mode="bilinear", align_corners=False, antialias=True)
+            x = (x - mean_t) / std_t
+            out = model.module(x) if (is_dp and x.shape[0] < n_dp) else model(x)
             feats_gpu.append(out.to(torch.float16))
 
     # Single GPU -> CPU transfer for the entire slide!
@@ -275,7 +285,7 @@ def extract_slide_to_h5(
     out_h5.parent.mkdir(parents=True, exist_ok=True)
     tmp_h5 = out_h5.with_suffix(".tmp.h5")
     with h5py.File(tmp_h5, "w") as hf:
-        hf.create_dataset("features", data=feats, compression="gzip", compression_opts=4)
+        hf.create_dataset("features", data=feats, compression="gzip", compression_opts=1)
         hf.create_dataset("coords", data=np.array(coords, dtype=np.int32))
         hf.attrs["patch_size_level0"] = step0
         hf.attrs["mpp_x"] = mpp_x
