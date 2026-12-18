@@ -4,33 +4,33 @@
 \subsection{Stage~1: Cross-Cohort Harmonization and Fair RNA-Oracle Baselines}
 \label{sec:res_stage1}
 
-We first verify the cross-cohort stability and molecular discriminative ceiling of the Stage~1 target space on \texttt{TCGA-COAD/READ} ($N = 608$ RNA-seq profiles; $5$-fold site-disjoint, MSI-balanced CV, Figure~\ref{fig:cohorts_splits}) and \texttt{CPTAC-2} ($N = 106$).
+We first verify the cross-cohort stability and molecular discriminative ceiling of the Stage~1 target space on TCGA-COAD/READ ($N = 608$ RNA-seq profiles; $5$-fold site-disjoint, MSI-balanced CV, Figure~\ref{fig:cohorts_splits}) and CPTAC-2 ($N = 106$).
 
 \paragraph{Cross-Cohort Harmonization.}
-Restricting the gene universe within training folds ($\text{TPM} > 1$ in $\ge 20\%$ of patients) yields $|\mathcal{G}_{\text{expr}}| = 14{,}039$ genes on Fold~0. Across the $100$ frozen CollecTRI monomer TFs, single-sample \texttt{rank-ULM} nearly halves the TCGA-to-CPTAC mean shift relative to training-anchored $z$-scoring ($|\Delta\mu|: 0.858 \to 0.437$) and restores variance alignment ($\sigma_{\text{CPTAC}}/\sigma_{\text{TCGA}}: 0.648 \to 0.915$), while maintaining high within-cohort correlation with $z$-scores (median $r = 0.892$ on TCGA; Figure~\ref{fig:stage1_benchmark}A). As disclosed in Section~\ref{sec:data}, CPTAC RNA informed this normalization choice; Stages~2--4 therefore evaluate strict zero-shot H\&E-only inference rather than completely untouched external RNA development. Because regulons share pathways (effective rank $= 52.9 / 100$), training-fold complete-linkage clustering groups them into $20$ collinearity-controlled modules (Figure~\ref{fig:stage1_benchmark}D).
+Restricting the gene universe within training folds ($\text{TPM} > 1$ in $\ge 20\%$ of patients) yields $|\mathcal{G}_{\text{expr}}| = 14{,}039$ genes on Fold~0. Across the $100$ frozen CollecTRI monomer TFs, single-sample rank-ULM nearly halves the TCGA-to-CPTAC mean shift relative to training-anchored $z$-scoring ($|\Delta\mu|: 0.858 \to 0.437$) and restores variance alignment ($\sigma_{\text{CPTAC}}/\sigma_{\text{TCGA}}: 0.648 \to 0.915$), while maintaining high within-cohort correlation with $z$-scores (median $r = 0.892$ on TCGA; Figure~\ref{fig:stage1_benchmark}A). As disclosed in Section~\ref{sec:data}, CPTAC-2 RNA informed this normalization choice; Stages~2--4 therefore evaluate strict zero-shot H\&E-only inference rather than completely untouched external RNA development. Because regulons share pathways (effective rank $= 52.9 / 100$), training-fold complete-linkage clustering groups them into $20$ collinearity-controlled modules (Figure~\ref{fig:stage1_benchmark}D).
 
 \begin{figure}[pos=H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_stage1_fair_benchmark}
-\caption{\textbf{Stage~1 RNA-oracle validation.}
-\textbf{(A)}~Cross-cohort mean shift ($|\Delta\mu|$) and scale ratio ($\sigma_{\text{CPTAC}}/\sigma_{\text{TCGA}}$) across the $100$ frozen CollecTRI TFs (Fold~0).
-\textbf{(B)}~Fair RNA-oracle reference ceilings (not H\&E predictions) across $8$ representations and $50$-seed matched \texttt{rank-ULM} random nulls (shaded 5th--95th percentile band) with $95\%$ paired bootstrap CIs.
-\textbf{(C)}~ElasticNet weight stability across $200$ TCGA patient bootstraps for \texttt{MSI-H} ($49/100$ TFs and $14/20$ modules pass $>90\%$ sign consistency).
-\textbf{(D)}~Training-fold correlation matrix of the $100$ TFs ordered into $20$ complete-linkage modules (effective rank $= 52.9$).}
+\caption{Stage~1 RNA-oracle validation.
+(A)~Cross-cohort mean shift ($|\Delta\mu|$) and scale ratio ($\sigma_{\text{CPTAC}}/\sigma_{\text{TCGA}}$) across the $100$ frozen CollecTRI TFs (Fold~0).
+(B)~Fair RNA-oracle reference ceilings (not H\&E predictions) across $8$ representations and $50$-seed matched rank-ULM random nulls (shaded 5th--95th percentile band) with $95\%$ paired bootstrap CIs.
+(C)~ElasticNet weight stability across $200$ TCGA patient bootstraps for MSI-H ($49/100$ TFs and $14/20$ modules pass $>90\%$ sign consistency).
+(D)~Training-fold correlation matrix of the $100$ TFs ordered into $20$ complete-linkage modules (effective rank $= 52.9$).}
 \label{fig:stage1_benchmark}
 \end{figure}
 
 \paragraph{Fair 8-Baseline RNA-Oracle Comparison.}
-Table~\ref{tab:stage1_fair_baselines} and Figure~\ref{fig:stage1_benchmark}B report \textbf{molecular RNA-oracle ceilings} (identical ElasticNet logistic heads trained directly on bulk RNA, representing upper bounds rather than H\&E-only performance):
+Table~\ref{tab:stage1_fair_baselines} and Figure~\ref{fig:stage1_benchmark}B report molecular RNA-oracle ceilings (identical ElasticNet logistic heads trained directly on bulk RNA, representing upper bounds rather than H\&E-only performance):
 \begin{itemize}
-    \item \textbf{MSI-H vs.\ MSS (saturated RNA ceiling):} \texttt{CollecTRI 100 TFs (rank-ULM)} reaches $0.905$ AUROC on TCGA and $0.992$ on CPTAC, outperforming unsigned MSigDB Hallmarks ($\Delta = -0.057$) and $z$-scored CollecTRI ($\Delta = -0.027$), while matching unlabelled PCA ($0.914$) and NMF ($0.906$) with named biological semantics. Crucially, because MSI-H remodels thousands of genes globally, $50$-seed matched \texttt{rank-ULM} random nulls achieve comparable bulk-RNA AUROC ($0.903 \pm 0.009$ TCGA; $0.994 \pm 0.003$ CPTAC). Consequently, bulk-RNA MSI-H accuracy is saturated and does not by itself validate regulon semantics; biological specificity is instead tested in Stage~2 (visual predictability beyond composition).
-    \item \textbf{Pathologic Stage III/IV vs.\ I/II (weak anatomical contrast):} On TCGA, \texttt{CollecTRI 100 TFs} ($0.698$) outperforms \textbf{$100\%$ of all $50$ random-null seeds} ($0.649 \pm 0.017$), train-only PCA ($0.652$), Hallmarks ($0.648$), and Top-$100$ variable genes ($0.642$). On CPTAC ($n = 106$), all RNA models transfer weakly ($0.536\text{--}0.627$, wide CIs), confirming Stage as a predominantly anatomical endpoint with a low bulk-RNA ceiling.
-    \item \textbf{Bootstrap Driver Stability:} Across $200$ TCGA bootstraps, $49/100$ TFs and $14/20$ modules pass $>90\%$ sign stability on \texttt{MSI-H} (Figure~\ref{fig:stage1_benchmark}C), recovering immune/proliferative activation (\texttt{IRF1}, \texttt{STAT1}, \texttt{E2F1}, \texttt{MYC}) and intestinal-differentiation loss (\texttt{NR1H4}, \texttt{HNF4A}, \texttt{HNF1A}, \texttt{PPARA}), versus $6/100$ TFs and $3/20$ modules on \texttt{Stage}.
+    \item \emph{MSI-H vs.\ MSS (saturated RNA ceiling):} CollecTRI 100 TFs (rank-ULM) reaches $0.905$ AUROC on TCGA and $0.992$ on CPTAC-2, outperforming unsigned MSigDB Hallmarks ($\Delta = -0.057$) and $z$-scored CollecTRI ($\Delta = -0.027$), while matching unlabelled PCA ($0.914$) and NMF ($0.906$) with named biological semantics. Crucially, because MSI-H remodels thousands of genes globally, $50$-seed matched rank-ULM random nulls achieve comparable bulk-RNA AUROC ($0.903 \pm 0.009$ TCGA; $0.994 \pm 0.003$ CPTAC-2). Consequently, bulk-RNA MSI-H accuracy is saturated and does not by itself validate regulon semantics; biological specificity is instead tested in Stage~2 (visual predictability beyond composition).
+    \item \emph{Pathologic Stage III/IV vs.\ I/II (weak anatomical contrast):} On TCGA, CollecTRI 100 TFs ($0.698$) outperforms all $50$ random-null seeds ($0.649 \pm 0.017$), train-only PCA ($0.652$), Hallmarks ($0.648$), and top-$100$ variable genes ($0.642$). On CPTAC-2 ($n = 106$), all RNA models transfer weakly ($0.536\text{--}0.627$, wide CIs), confirming Stage as a predominantly anatomical endpoint with a low bulk-RNA ceiling.
+    \item \emph{Bootstrap driver stability:} Across $200$ TCGA bootstraps, $49/100$ TFs and $14/20$ modules pass $>90\%$ sign stability on MSI-H (Figure~\ref{fig:stage1_benchmark}C), recovering immune and proliferative activation (IRF1, STAT1, E2F1, MYC) and intestinal-differentiation loss (NR1H4, HNF4A, HNF1A, PPARA), versus $6/100$ TFs and $3/20$ modules on Stage.
 \end{itemize}
 
 \begin{table}[pos=H]
 \centering
-\caption{\textbf{Fair Stage~1 RNA-oracle reference ceilings across molecular representations.} Identical ElasticNet logistic heads on $5$-fold site-disjoint TCGA splits transferred zero-shot to CPTAC using bulk RNA-seq (\textbf{molecular upper bounds, not H\&E predictions}). PCA, NMF, and Top-$100$ genes are fitted strictly on training folds. Paired $\Delta\text{AUROC}$ [95\% CI] is computed against \texttt{CollecTRI 100 TFs (rank-ULM)} ($1{,}000$ block-bootstraps).}
+\caption{Fair Stage~1 RNA-oracle reference ceilings across molecular representations. Identical ElasticNet logistic heads on $5$-fold site-disjoint TCGA splits transferred zero-shot to CPTAC-2 using bulk RNA-seq (molecular upper bounds, not H\&E predictions). PCA, NMF, and top-$100$ genes are fitted strictly on training folds. Paired $\Delta\text{AUROC}$ [95\% CI] is computed against CollecTRI 100 TFs (rank-ULM) ($1{,}000$ block-bootstraps).}
 \label{tab:stage1_fair_baselines}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
@@ -39,32 +39,32 @@ Table~\ref{tab:stage1_fair_baselines} and Figure~\ref{fig:stage1_benchmark}B rep
 \cmidrule(lr){2-4} \cmidrule(lr){5-7}
 \textbf{RNA Target Representation} & \textbf{AUROC [95\% CI]} & \textbf{AUPRC} & \textbf{Paired $\Delta$ [95\% CI]} & \textbf{AUROC [95\% CI]} & \textbf{AUPRC} & \textbf{Paired $\Delta$ [95\% CI]} \\
 \midrule
-\multicolumn{7}{@{}l}{\textbf{Primary Endpoint: MSI-H vs.\ MSS} (TCGA $n = 574$; CPTAC $n = 105$)} \\
+\multicolumn{7}{@{}l}{\textbf{Primary Endpoint: MSI-H vs.\ MSS} (TCGA $n = 574$; CPTAC-2 $n = 105$)} \\
 \midrule
-\textbf{CollecTRI 100 TFs (\texttt{rank-ULM})} & \textbf{0.905} [0.849, 0.966] & 0.775 & \emph{Reference} & \textbf{0.992} [0.980, 1.000] & 0.976 & \emph{Reference} \\
-CollecTRI 20 Modules (\texttt{rank-ULM}) & 0.894 [0.840, 0.947] & 0.668 & $-0.011$ [$-0.027$, $+0.006$] & 0.978 [0.952, 0.996] & 0.922 & $-0.014$ [$-0.032$, $-0.002$] \\
-DoRothEA A--C 100 TFs (\texttt{rank-ULM}) & 0.899 [0.829, 0.961] & 0.776 & $-0.007$ [$-0.035$, $+0.012$] & 0.987 [0.969, 0.998] & 0.959 & $-0.006$ [$-0.022$, $+0.006$] \\
+\textbf{CollecTRI 100 TFs (rank-ULM)} & \textbf{0.905} [0.849, 0.966] & 0.775 & \emph{Reference} & \textbf{0.992} [0.980, 1.000] & 0.976 & \emph{Reference} \\
+CollecTRI 20 Modules (rank-ULM) & 0.894 [0.840, 0.947] & 0.668 & $-0.011$ [$-0.027$, $+0.006$] & 0.978 [0.952, 0.996] & 0.922 & $-0.014$ [$-0.032$, $-0.002$] \\
+DoRothEA A--C 100 TFs (rank-ULM) & 0.899 [0.829, 0.961] & 0.776 & $-0.007$ [$-0.035$, $+0.012$] & 0.987 [0.969, 0.998] & 0.959 & $-0.006$ [$-0.022$, $+0.006$] \\
 MSigDB Hallmarks 50 (unsigned rank) & 0.849 [0.763, 0.934] & 0.694 & $-0.057$ [$-0.106$, $-0.017$] & 0.979 [0.951, 1.000] & 0.912 & $-0.013$ [$-0.036$, $+0.004$] \\
 PCA ($K = 100$, train-only) & 0.914 [0.854, 0.978] & 0.857 & $+0.009$ [$-0.000$, $+0.019$] & 1.000 [0.998, 1.000] & 0.998 & $+0.007$ [$+0.000$, $+0.019$] \\
 NMF ($K = 20$, train-only) & 0.906 [0.845, 0.965] & 0.785 & $+0.001$ [$-0.012$, $+0.011$] & 0.995 [0.985, 1.000] & 0.983 & $+0.003$ [$-0.005$, $+0.013$] \\
 Top-100 Variable Genes (train-only) & 0.883 [0.804, 0.960] & 0.784 & $-0.023$ [$-0.050$, $+0.006$] & 0.989 [0.969, 1.000] & 0.973 & $-0.004$ [$-0.021$, $+0.008$] \\
 CollecTRI 100 TFs ($z$-score anchored) & 0.878 [0.792, 0.956] & 0.751 & $-0.027$ [$-0.064$, $-0.004$] & 0.983 [0.963, 0.998] & 0.945 & $-0.009$ [$-0.027$, $+0.003$] \\
-Random Nulls 100 (\texttt{rank-ULM}, 50 seeds)$^\dagger$ & 0.903 $\pm$ 0.009 & 0.783 & $-0.004$ [$-0.014$, $+0.004$] & 0.994 $\pm$ 0.003 & 0.975 & $+0.002$ [$-0.008$, $+0.012$] \\
+Random Nulls 100 (rank-ULM, 50 seeds)$^\dagger$ & 0.903 $\pm$ 0.009 & 0.783 & $-0.004$ [$-0.014$, $+0.004$] & 0.994 $\pm$ 0.003 & 0.975 & $+0.002$ [$-0.008$, $+0.012$] \\
 \midrule
-\multicolumn{7}{@{}l}{\textbf{Contrasting Endpoint: Pathologic Stage III/IV vs.\ I/II} (TCGA $n = 493$; CPTAC $n = 106$)} \\
+\multicolumn{7}{@{}l}{\textbf{Contrasting Endpoint: Pathologic Stage III/IV vs.\ I/II} (TCGA $n = 493$; CPTAC-2 $n = 106$)} \\
 \midrule
-\textbf{CollecTRI 100 TFs (\texttt{rank-ULM})} & \textbf{0.698} [0.644, 0.732] & 0.623 & \emph{Reference} & \textbf{0.553} [0.443, 0.661] & 0.571 & \emph{Reference} \\
-CollecTRI 20 Modules (\texttt{rank-ULM}) & 0.638 [0.566, 0.688] & 0.530 & $-0.060$ [$-0.126$, $-0.010$] & 0.536 [0.423, 0.647] & 0.552 & $-0.018$ [$-0.090$, $+0.056$] \\
-DoRothEA A--C 100 TFs (\texttt{rank-ULM}) & 0.679 [0.646, 0.714] & 0.601 & $-0.018$ [$-0.051$, $+0.028$] & 0.607 [0.500, 0.718] & 0.592 & $+0.053$ [$-0.026$, $+0.131$] \\
+\textbf{CollecTRI 100 TFs (rank-ULM)} & \textbf{0.698} [0.644, 0.732] & 0.623 & \emph{Reference} & \textbf{0.553} [0.443, 0.661] & 0.571 & \emph{Reference} \\
+CollecTRI 20 Modules (rank-ULM) & 0.638 [0.566, 0.688] & 0.530 & $-0.060$ [$-0.126$, $-0.010$] & 0.536 [0.423, 0.647] & 0.552 & $-0.018$ [$-0.090$, $+0.056$] \\
+DoRothEA A--C 100 TFs (rank-ULM) & 0.679 [0.646, 0.714] & 0.601 & $-0.018$ [$-0.051$, $+0.028$] & 0.607 [0.500, 0.718] & 0.592 & $+0.053$ [$-0.026$, $+0.131$] \\
 MSigDB Hallmarks 50 (unsigned rank) & 0.648 [0.597, 0.690] & 0.554 & $-0.049$ [$-0.090$, $-0.013$] & 0.627 [0.522, 0.740] & 0.602 & $+0.074$ [$-0.018$, $+0.176$] \\
 PCA ($K = 100$, train-only) & 0.652 [0.578, 0.686] & 0.543 & $-0.046$ [$-0.106$, $-0.017$] & 0.594 [0.485, 0.706] & 0.610 & $+0.041$ [$-0.039$, $+0.121$] \\
 NMF ($K = 20$, train-only) & 0.660 [0.625, 0.710] & 0.581 & $-0.037$ [$-0.070$, $+0.023$] & 0.567 [0.454, 0.683] & 0.548 & $+0.014$ [$-0.067$, $+0.101$] \\
 Top-100 Variable Genes (train-only) & 0.642 [0.602, 0.686] & 0.569 & $-0.056$ [$-0.089$, $-0.011$] & 0.560 [0.449, 0.668] & 0.611 & $+0.007$ [$-0.102$, $+0.114$] \\
 CollecTRI 100 TFs ($z$-score anchored) & 0.698 [0.653, 0.729] & 0.608 & $+0.001$ [$-0.023$, $+0.024$] & 0.565 [0.456, 0.679] & 0.548 & $+0.011$ [$-0.037$, $+0.063$] \\
-Random Nulls 100 (\texttt{rank-ULM}, 50 seeds)$^\dagger$ & 0.649 $\pm$ 0.017 & 0.550 & $-0.047$ [$-0.085$, $+0.015$] & 0.570 $\pm$ 0.016 & 0.548 & $+0.005$ [$-0.092$, $+0.107$] \\
+Random Nulls 100 (rank-ULM, 50 seeds)$^\dagger$ & 0.649 $\pm$ 0.017 & 0.550 & $-0.047$ [$-0.085$, $+0.015$] & 0.570 $\pm$ 0.016 & 0.548 & $+0.005$ [$-0.092$, $+0.107$] \\
 \bottomrule
 \end{tabular}%
 }
 \par\smallskip
-{\footnotesize \raggedright $^\dagger$Mean $\pm$ SD across $50$ target-size- and sign-matched \texttt{rank-ULM} random seeds; paired $\Delta$ is evaluated on the median-AUROC seed.\par}
+{\footnotesize \raggedright $^\dagger$Mean $\pm$ standard deviation across $50$ target-size- and sign-matched rank-ULM random seeds; paired $\Delta$ is evaluated on the median-AUROC seed.\par}
 \end{table}
