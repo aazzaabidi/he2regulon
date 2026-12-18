@@ -107,6 +107,8 @@ def load_encoder(encoder_name: str, device: str):
 
 _CUCIM_STATUS_LOGGED = False
 _NVIMGCODEC_PRELOADED = False
+_CUCIM_CONSECUTIVE_FAILS = 0
+_CUCIM_DISABLED = False
 
 
 def _preload_nvimgcodec() -> None:
@@ -390,7 +392,8 @@ def extract_slide_to_h5(
         return out.to(torch.float16)
 
     decoded_on_gpu = False
-    if use_cuda:
+    global _CUCIM_CONSECUTIVE_FAILS, _CUCIM_DISABLED
+    if use_cuda and not _CUCIM_DISABLED:
         try:
             with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=True):
                 for batch in _iter_cucim_gpu_batches(
@@ -404,9 +407,21 @@ def extract_slide_to_h5(
                 ):
                     feats_gpu.append(_encode_batch(batch))
             decoded_on_gpu = len(feats_gpu) > 0
+            if decoded_on_gpu:
+                _CUCIM_CONSECUTIVE_FAILS = 0
         except Exception:
+            import gc
+
             feats_gpu = []
             decoded_on_gpu = False
+            _CUCIM_CONSECUTIVE_FAILS += 1
+            gc.collect()
+            if _CUCIM_CONSECUTIVE_FAILS >= 3:
+                _CUCIM_DISABLED = True
+                print(
+                    "[WSI] Cohort uses Aperio JPEG2000 (33003/33005); disabling cuCIM to prevent fd/RAM leaks -> using OpenSlide + GPU resize.",
+                    flush=True,
+                )
 
     if not decoded_on_gpu:
         with torch.inference_mode(), torch.amp.autocast(device_type="cuda", enabled=use_cuda):
@@ -519,6 +534,11 @@ def main() -> None:
     elif args.start_idx > 0 or args.end_idx > 0:
         end = args.end_idx if args.end_idx > 0 else len(rows)
         rows = rows[args.start_idx : end]
+
+    # Clean any stale temp WSI folders from interrupted prior runs so /tmp disk stays free
+    tmp_root = Path(tempfile.gettempdir())
+    for stale in tmp_root.glob("he2reg_wsi_*"):
+        shutil.rmtree(stale, ignore_errors=True)
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
