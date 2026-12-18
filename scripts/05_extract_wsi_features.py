@@ -106,6 +106,45 @@ def load_encoder(encoder_name: str, device: str):
 
 
 _CUCIM_STATUS_LOGGED = False
+_NVIMGCODEC_PRELOADED = False
+
+
+def _preload_nvimgcodec() -> None:
+    """Preload pip-installed nvidia-nvimgcodec shared libs globally so cuCIM cuslide2 dlopen() finds them."""
+    global _NVIMGCODEC_PRELOADED
+    if _NVIMGCODEC_PRELOADED:
+        return
+    _NVIMGCODEC_PRELOADED = True
+    try:
+        import ctypes
+        import importlib.util
+
+        try:
+            import nvidia.nvimgcodec  # noqa: F401
+        except Exception:
+            pass
+        spec = importlib.util.find_spec("nvidia.nvimgcodec")
+        if spec and spec.submodule_search_locations:
+            base = Path(list(spec.submodule_search_locations)[0])
+            lib_dirs = [p for p in (base, base / "lib", base / "extensions") if p.exists()]
+            # Also include sibling nvidia/*/lib dirs (nvjpeg2k, nvtiff, nvjpeg)
+            nv_root = base.parent
+            for sib in nv_root.glob("*/lib"):
+                if sib not in lib_dirs:
+                    lib_dirs.append(sib)
+            existing = os.environ.get("LD_LIBRARY_PATH", "")
+            os.environ["LD_LIBRARY_PATH"] = ":".join([str(d) for d in lib_dirs] + ([existing] if existing else []))
+            for sib_name in ("nvjpeg", "nvjpeg2k", "nvtiff", "nvimgcodec"):
+                sib_dir = nv_root / sib_name
+                if sib_dir.exists():
+                    for so in sorted(sib_dir.rglob("*.so*")):
+                        if so.is_file() and ".so" in so.name and "extensions" not in so.parts:
+                            try:
+                                ctypes.CDLL(str(so), mode=ctypes.RTLD_GLOBAL)
+                            except Exception:
+                                pass
+    except Exception:
+        pass
 
 
 def _iter_cucim_gpu_batches(
@@ -121,6 +160,7 @@ def _iter_cucim_gpu_batches(
     Yields CUDA uint8 tensors (B, H, W, 3) directly in GPU memory with zero CPU JPEG decoding."""
     global _CUCIM_STATUS_LOGGED
     import torch
+    _preload_nvimgcodec()
     from cucim import CuImage
 
     cu = CuImage(wsi_path)
