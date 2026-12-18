@@ -55,8 +55,9 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, RidgeCV
 from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,26 +98,30 @@ def pack_bags_tensor(
     bags: list[np.ndarray],
     device: str,
     label: str = "bags",
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, np.ndarray, np.ndarray]:
     """Pack variable-length bags ONCE into padded fp16 tensor (N, M_max, D), boolean mask (N, M_max),
-    and precomputed slide mean embeddings (N, D). Keeps tensors resident in GPU VRAM when memory permits
-    to completely eliminate per-epoch CPU<->GPU transfers."""
+    GPU slide mean embeddings (N, D), and numpy multi-scale slide statistics (X_mean, X_std)."""
     if not bags:
         empty = torch.empty((0, 1, 1), dtype=torch.float16)
-        return empty, torch.empty((0, 1), dtype=torch.bool), torch.empty((0, 1), dtype=torch.float32)
+        z_np = np.zeros((0, 1), dtype=np.float32)
+        return empty, torch.empty((0, 1), dtype=torch.bool), torch.empty((0, 1), dtype=torch.float32), z_np, z_np
 
     N = len(bags)
     M_max = max(len(b) for b in bags)
     D = bags[0].shape[1]
     X_pad = torch.zeros((N, M_max, D), dtype=torch.float16)
     mask = torch.zeros((N, M_max), dtype=torch.bool)
-    X_mean = torch.zeros((N, D), dtype=torch.float32)
+    X_mean_np = np.zeros((N, D), dtype=np.float32)
+    X_std_np = np.zeros((N, D), dtype=np.float32)
     for i, b in enumerate(bags):
         m = len(b)
         if m > 0:
             X_pad[i, :m] = torch.from_numpy(b)
             mask[i, :m] = True
-            X_mean[i] = torch.from_numpy(b.astype(np.float32).mean(axis=0))
+            bf = b.astype(np.float32)
+            X_mean_np[i] = bf.mean(axis=0)
+            X_std_np[i] = bf.std(axis=0)
+    X_mean = torch.from_numpy(X_mean_np)
 
     if device.startswith("cuda"):
         needed = X_pad.element_size() * X_pad.nelement() + mask.element_size() * mask.nelement()
@@ -131,7 +136,28 @@ def pack_bags_tensor(
             mask = mask.pin_memory()
             X_mean = X_mean.to(device)
             print(f"[PIN-MEM] {label}: {tuple(X_pad.shape)} fp16 ({needed / 1e9:.2f} GB) using pinned async host DMA.")
-    return X_pad, mask, X_mean
+    return X_pad, mask, X_mean, X_mean_np, X_std_np
+
+
+@torch.no_grad()
+def extract_mil_z_batched(
+    model: TwoStageRegulonClassifier,
+    X_pad: torch.Tensor,
+    mask: torch.Tensor,
+    idx: np.ndarray,
+    device: str,
+    batch_size: int = 64,
+) -> np.ndarray:
+    """Extract learned gated-attention MIL slide embeddings z_attn (N, D_mil)."""
+    model.eval()
+    use_amp = device.startswith("cuda")
+    zs = []
+    for s in range(0, len(idx), batch_size):
+        xb, mb = _slice_bags(X_pad, mask, idx[s : s + batch_size], device)
+        with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+            z, _ = model.mil_reg(xb, mask=mb)
+        zs.append(z.float().cpu().numpy())
+    return np.concatenate(zs, axis=0)
 
 
 def _slice_bags(
@@ -359,6 +385,8 @@ def _split_internal_val(
 def train_mil_regulon_regressor(
     X_pad: torch.Tensor,
     mask: torch.Tensor,
+    X_mean_np: np.ndarray,
+    X_std_np: np.ndarray,
     tr_idx: np.ndarray,
     R_tr: np.ndarray,
     va_idx: np.ndarray,
@@ -372,7 +400,7 @@ def train_mil_regulon_regressor(
     lambda_corr: float = 1.0,
     seed: int = 42,
     save_path: Path | None = None,
-) -> tuple[TwoStageRegulonClassifier, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[TwoStageRegulonClassifier, np.ndarray, StandardScaler, RidgeCV]:
     torch.manual_seed(seed)
     np.random.seed(seed)
     K = R_tr.shape[1]
@@ -383,7 +411,7 @@ def train_mil_regulon_regressor(
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    # Leak-free internal validation split + per-TF z-standardization strictly on sub_tr!
+    # Leak-free internal validation split + per-TF z-standardization strictly on sub_tr
     sub_tr, sub_va = _split_internal_val(len(tr_idx), y=None, val_frac=0.15, seed=seed + 1000)
     t_mu = R_tr[sub_tr].mean(axis=0).astype(np.float32)
     t_sd = np.maximum(R_tr[sub_tr].std(axis=0), 1e-6).astype(np.float32)
@@ -435,14 +463,33 @@ def train_mil_regulon_regressor(
 
     if best_state is not None:
         model.load_state_dict(best_state)
-        if save_path is not None:
-            save_path.parent.mkdir(parents=True, exist_ok=True)
-            torch.save(
-                {"state_dict": best_state, "target_mu": t_mu, "target_sd": t_sd, "best_epoch": best_ep, "best_val_score": best_score},
-                save_path,
-            )
-    va_out = predict_regulons_batched(model, X_pad, mask, va_idx, device) * t_sd[None, :] + t_mu[None, :]
-    return model, va_out, t_mu, t_sd
+
+    # Optimal per-TF L2-regularized linear readout (RidgeCV GCV strictly on tr_idx)
+    # over multi-scale [X_mean, X_std, z_attn] slide representation!
+    z_tr = extract_mil_z_batched(model, X_pad, mask, tr_idx, device)
+    z_va = extract_mil_z_batched(model, X_pad, mask, va_idx, device)
+    F_tr = np.hstack([X_mean_np[tr_idx], X_std_np[tr_idx], z_tr])
+    F_va = np.hstack([X_mean_np[va_idx], X_std_np[va_idx], z_va])
+    feat_scaler = StandardScaler().fit(F_tr)
+    ridge_head = RidgeCV(alphas=np.logspace(1.0, 5.5, 16), alpha_per_target=True).fit(feat_scaler.transform(F_tr), R_tr)
+    va_out = ridge_head.predict(feat_scaler.transform(F_va)).astype(np.float32)
+
+    if save_path is not None:
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "state_dict": best_state or {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                "best_epoch": best_ep,
+                "best_val_score": best_score,
+                "ridge_coef": ridge_head.coef_.astype(np.float32),
+                "ridge_intercept": ridge_head.intercept_.astype(np.float32),
+                "ridge_alphas": np.asarray(ridge_head.alpha_, dtype=np.float32),
+                "scaler_mean": feat_scaler.mean_.astype(np.float32),
+                "scaler_scale": feat_scaler.scale_.astype(np.float32),
+            },
+            save_path,
+        )
+    return model, va_out, feat_scaler, ridge_head
 
 
 def train_blackbox_abmil(
@@ -685,8 +732,8 @@ def main() -> None:
     cptac_bags = [load_bag(cptac_fdir / f"{p}.h5", max_patches=args.max_patches, seed=i) for i, p in enumerate(tqdm(cptac_pids, desc="Load CPTAC .h5"))]
     d_in = tcga_bags[0].shape[1]
 
-    X_tcga_pad, M_tcga_pad, X_tcga_mean = pack_bags_tensor(tcga_bags, device=device, label="TCGA")
-    X_cp_pad, M_cp_pad, _ = pack_bags_tensor(cptac_bags, device=device, label="CPTAC")
+    X_tcga_pad, M_tcga_pad, X_tcga_mean, X_tcga_mean_np, X_tcga_std_np = pack_bags_tensor(tcga_bags, device=device, label="TCGA")
+    X_cp_pad, M_cp_pad, _, X_cp_mean_np, X_cp_std_np = pack_bags_tensor(cptac_bags, device=device, label="CPTAC")
     cp_all_idx = np.arange(len(cptac_pids), dtype=np.int64)
     del tcga_bags, cptac_bags
 
@@ -762,6 +809,8 @@ def main() -> None:
             _, r_iva, _, _ = train_mil_regulon_regressor(
                 X_tcga_pad,
                 M_tcga_pad,
+                X_tcga_mean_np,
+                X_tcga_std_np,
                 tr_idx[itr_loc],
                 R_tr_all[itr_loc],
                 tr_idx[iva_loc],
@@ -787,9 +836,11 @@ def main() -> None:
         )
 
         # Outer fold MIL regulon regressor (saves best model checkpoint!)
-        model_reg, R_va_pred, reg_t_mu, reg_t_sd = train_mil_regulon_regressor(
+        model_reg, R_va_pred, reg_scaler, reg_ridge = train_mil_regulon_regressor(
             X_tcga_pad,
             M_tcga_pad,
+            X_tcga_mean_np,
+            X_tcga_std_np,
             tr_idx,
             R_tr_all,
             va_idx,
@@ -809,7 +860,9 @@ def main() -> None:
 
         R_cp_pred = None
         if len(cptac_pids):
-            R_cp_pred = predict_regulons_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device) * reg_t_sd[None, :] + reg_t_mu[None, :]
+            z_cp = extract_mil_z_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
+            F_cp = np.hstack([X_cp_mean_np, X_cp_std_np, z_cp])
+            R_cp_pred = reg_ridge.predict(reg_scaler.transform(F_cp)).astype(np.float32)
             R_cptac_pred_folds.append(R_cp_pred)
 
         # --- Stage 4A (Cross-fitted Linear TF-Only) + Black-Box + Stage 4B (Residual) ---
