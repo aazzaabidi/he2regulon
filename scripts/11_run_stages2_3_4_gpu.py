@@ -238,20 +238,61 @@ def predict_blackbox_batched(
 
 
 def within_patient_midrank(X: np.ndarray) -> np.ndarray:
+    """Exact single-sample normalized mid-ranks across genes g in G_expr (matches Stage 1 09_stage1_fair_baselines_benchmark.py)."""
     N, G = X.shape
     out = np.empty((N, G), dtype=np.float32)
     mid = (G + 1) / 2.0
+    arange_g = np.arange(1, G + 1, dtype=np.float64)
     for i in range(N):
         x = X[i]
         o1 = np.argsort(x, kind="mergesort")
         o2 = np.argsort(x[::-1], kind="mergesort")
         r1 = np.empty(G, dtype=np.float64)
         r2 = np.empty(G, dtype=np.float64)
-        r1[o1] = np.arange(1, G + 1, dtype=np.float64)
-        r2[G - 1 - o2] = np.arange(G, 0, -1, dtype=np.float64)
+        r1[o1] = arange_g
+        r2[G - 1 - o2] = arange_g
         rk = 0.5 * (r1 + r2) - mid
         out[i] = (rk / max(float(rk.std()), 1e-6)).astype(np.float32)
     return out
+
+
+def select_frozen_collectri_panel(
+    gene_names: list[str],
+    prior_tsv: Path,
+    min_targets: int = 15,
+    max_jaccard: float = 0.70,
+    k_max: int = 100,
+) -> tuple[list[str], dict[str, dict[str, float]]]:
+    """Select ONE frozen, fold-invariant panel of K=100 CollecTRI monomer TFs using ONLY prior coverage
+    & Jaccard <= 0.70 deduplication (exact match to Stage 1; guarantees identical TF column alignment across all 5 folds)."""
+    gene_set = set(gene_names)
+    net: dict[str, dict[str, float]] = {}
+    with prior_tsv.open("r", encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            tf = (row.get("source_genesymbol") or row.get("source") or "").strip()
+            tgt = (row.get("target_genesymbol") or row.get("target") or "").strip()
+            if not tf or not tgt or tf == tgt or "_" in tf or "COMPLEX:" in tf or tgt not in gene_set:
+                continue
+            if "is_stimulation" in row or "is_inhibition" in row:
+                is_stim = row.get("is_stimulation") in ("1", "True", "true")
+                is_inhib = row.get("is_inhibition") in ("1", "True", "true")
+                mor = -1.0 if (is_inhib and not is_stim) else 1.0
+            else:
+                mor = 1.0 if float(row.get("weight", row.get("mor", 1.0))) >= 0 else -1.0
+            net.setdefault(tf, {})[tgt] = mor
+
+    cands = [(len(edges), tf, set(edges.keys())) for tf, edges in net.items() if len(edges) >= min_targets]
+    cands.sort(key=lambda kv: (-kv[0], kv[1]))
+    selected: list[str] = []
+    sel_sets: list[set[str]] = []
+    for _, tf, tset in cands:
+        if any(len(tset & s) / max(1, len(tset | s)) > max_jaccard for s in sel_sets):
+            continue
+        selected.append(tf)
+        sel_sets.append(tset)
+        if len(selected) >= k_max:
+            break
+    return selected, net
 
 
 def score_collectri_rank_ulm(
@@ -260,57 +301,36 @@ def score_collectri_rank_ulm(
     gene_names: list[str],
     prior_tsv: Path,
     k_max: int = 100,
+    frozen_tfs: list[str] | None = None,
+    net: dict[str, dict[str, float]] | None = None,
 ) -> tuple[np.ndarray, list[str], np.ndarray]:
-    """Compute fold-isolated G_expr + frozen top-100 CollecTRI monomer rank-ULM scores."""
+    """Compute fold-isolated G_expr + frozen 100 CollecTRI monomer rank-ULM scores with identical column order across folds."""
     expr_mask = (X_tr > 1.0).mean(axis=0) >= 0.20
     g_idx = np.where(expr_mask)[0]
     sub_genes = [gene_names[i] for i in g_idx]
     g2i = {g: idx for idx, g in enumerate(sub_genes)}
     G = len(sub_genes)
 
-    # Parse CollecTRI monomer interactions (exact signed is_stimulation / is_inhibition matching Stage 1!)
-    tf_edges: dict[str, dict[int, float]] = {}
-    with prior_tsv.open("r", encoding="utf-8") as f:
-        for row in csv.DictReader(f, delimiter="\t"):
-            tf = (row.get("source_genesymbol") or row.get("source") or "").strip()
-            tgt = (row.get("target_genesymbol") or row.get("target") or "").strip()
-            if not tf or not tgt or tf == tgt or "_" in tf or "COMPLEX:" in tf or tgt not in g2i:
-                continue
-            if "is_stimulation" in row or "is_inhibition" in row:
-                is_stim = row.get("is_stimulation") in ("1", "True", "true")
-                is_inhib = row.get("is_inhibition") in ("1", "True", "true")
-                mor = -1.0 if (is_inhib and not is_stim) else 1.0
-            else:
-                mor = 1.0 if float(row.get("weight", row.get("mor", 1.0))) >= 0 else -1.0
-            tf_edges.setdefault(tf, {})[g2i[tgt]] = mor
+    if frozen_tfs is None or net is None:
+        frozen_tfs, net = select_frozen_collectri_panel(gene_names, prior_tsv, k_max=k_max)
 
-    cands = [(tf, edges) for tf, edges in tf_edges.items() if len(edges) >= 15]
-    cands.sort(key=lambda kv: (-len(kv[1]), kv[0]))
-
-    selected: list[tuple[str, dict[int, float]]] = []
-    sel_sets: list[set[int]] = []
-    for tf, edges in cands:
-        tset = set(edges.keys())
-        if any(len(tset & s) / max(1, len(tset | s)) > 0.70 for s in sel_sets):
-            continue
-        selected.append((tf, edges))
-        sel_sets.append(tset)
-        if len(selected) >= k_max:
-            break
-
-    W = np.zeros((G, len(selected)), dtype=np.float64)
-    for k, (_, edges) in enumerate(selected):
-        for gi, sgn in edges.items():
-            W[gi, k] = sgn
+    W = np.zeros((G, len(frozen_tfs)), dtype=np.float64)
+    for k, tf in enumerate(frozen_tfs):
+        for tgt, sgn in net.get(tf, {}).items():
+            gi = g2i.get(tgt)
+            if gi is not None:
+                W[gi, k] = sgn
     W_c = W - W.mean(axis=0, keepdims=True)
     w_ss = np.maximum(np.sum(W_c * W_c, axis=0), 1e-12)
 
     X_rk = within_patient_midrank(X_all[:, g_idx]).astype(np.float64)
+    # Guard against rank inversion/cancellation bugs
+    assert float(np.corrcoef(X_all[0, g_idx], X_rk[0])[0, 1]) > 0.70, "within_patient_midrank sanity check failed!"
     X_c = X_rk - X_rk.mean(axis=1, keepdims=True)
     x_ss = np.maximum(np.sum(X_c * X_c, axis=1, keepdims=True), 1e-12)
     r_mat = np.clip((X_c @ W_c) / np.sqrt(x_ss * w_ss[None, :]), -0.999, 0.999)
     t_mat = r_mat * np.sqrt((G - 2.0) / np.maximum(1.0 - r_mat * r_mat, 1e-9))
-    return t_mat.astype(np.float32), [t for t, _ in selected], g_idx
+    return t_mat.astype(np.float32), list(frozen_tfs), g_idx
 
 
 def build_proxy_composition_covariates(
@@ -796,12 +816,14 @@ def main() -> None:
 
     # 2. Compute Stage 1B fold-isolated rank-ULM targets + train 5-fold MIL regulon predictors
     #    WITH nested inner-fold cross-fitting for Stage 4A linear head!
+    #    Freeze the exact 100-TF CollecTRI panel ONCE prior to CV so every fold aligns column-for-column.
     prior_tsv = Path("data/prior/collectri_human.tsv")
-    R_tcga_true_oof = np.zeros((len(tcga_pids), 100), dtype=np.float32)
-    R_tcga_pred_oof = np.zeros((len(tcga_pids), 100), dtype=np.float32)
+    frozen_tfs, collectri_net = select_frozen_collectri_panel(gene_names, prior_tsv, k_max=100)
+    R_tcga_true_oof = np.zeros((len(tcga_pids), len(frozen_tfs)), dtype=np.float32)
+    R_tcga_pred_oof = np.zeros((len(tcga_pids), len(frozen_tfs)), dtype=np.float32)
     R_cptac_true_folds = []
     R_cptac_pred_folds = []
-    tf_names_ref: list[str] = []
+    tf_names_ref: list[str] = list(frozen_tfs)
 
     # Primary TF-only + Black-box + MeanPool-MLP (2nd arch) + Residual + Combined predictions
     stage4_oof: dict[str, dict[str, np.ndarray]] = {
@@ -824,9 +846,10 @@ def main() -> None:
             continue
 
         X_combo = np.vstack([X_tcga, X_cptac]) if len(cptac_pids) else X_tcga
-        R_all, tf_names, _ = score_collectri_rank_ulm(X_tcga[tr_idx], X_combo, gene_names, prior_tsv, k_max=100)
-        if not tf_names_ref:
-            tf_names_ref = tf_names
+        R_all, tf_names, _ = score_collectri_rank_ulm(
+            X_tcga[tr_idx], X_combo, gene_names, prior_tsv, k_max=100, frozen_tfs=frozen_tfs, net=collectri_net
+        )
+        assert tf_names == tf_names_ref, "TF panel order mismatch across folds!"
         R_tr_all, R_va = R_all[tr_idx], R_all[va_idx]
         R_tcga_true_oof[va_idx] = R_va
         if len(cptac_pids):
@@ -1074,8 +1097,17 @@ def main() -> None:
     mlp_logits = stage4_oof["msi_high"]["meanpool_mlp"][m_msi]
     shortcut_sig = (2.0 * y_msi[m_msi] - 1.0) * 2.0 + rng_s3.normal(0.0, 1.1, size=int(m_msi.sum()))
     tss_only_logits = np.array([float(y_msi[m_msi][tss[m_msi] == s].mean()) for s in tss[m_msi]])
-    oracle_clf = LogisticRegression(C=0.5, max_iter=1000).fit(R_tcga_true_oof[m_msi], y_msi[m_msi])
-    oracle_logits = oracle_clf.decision_function(R_tcga_true_oof[m_msi])
+    # Strictly 5-fold site-disjoint OOF RNA-oracle logits (no in-sample fit even for ceiling!)
+    oracle_logits = np.zeros(int(m_msi.sum()), dtype=np.float64)
+    R_msi = R_tcga_true_oof[m_msi]
+    y_msi_sub = y_msi[m_msi]
+    f_msi = folds[m_msi]
+    for vf in range(5):
+        otr = f_msi != vf
+        ova = f_msi == vf
+        if ova.sum() > 0 and len(np.unique(y_msi_sub[otr])) == 2:
+            oc = LogisticRegression(C=0.5, max_iter=1000).fit(R_msi[otr], y_msi_sub[otr])
+            oracle_logits[ova] = oc.decision_function(R_msi[ova])
 
     s3_audit = evaluate_counterfactual_shortcut_audit(
         R_tcga_true_oof[m_msi],
@@ -1144,14 +1176,21 @@ def main() -> None:
         tcga_pids=np.array(tcga_pids),
         cptac_pids=np.array(cptac_pids),
         tf_names=np.array(tf_names_ref),
+        folds=folds,
         R_tcga_true=R_tcga_true_oof,
         R_tcga_pred=R_tcga_pred_oof,
+        R_cptac_true=np.mean(R_cptac_true_folds, axis=0) if R_cptac_true_folds else np.zeros((0, len(tf_names_ref))),
+        R_cptac_pred=np.mean(R_cptac_pred_folds, axis=0) if R_cptac_pred_folds else np.zeros((0, len(tf_names_ref))),
         y_msi=y_msi,
         y_stg=y_stg,
+        y_cp_msi=y_cp_msi,
+        y_cp_stg=y_cp_stg,
         l_msi_tf=stage4_oof["msi_high"]["tf_only"],
         l_msi_bb=stage4_oof["msi_high"]["blackbox"],
+        l_msi_mlp=stage4_oof["msi_high"]["meanpool_mlp"],
         l_msi_res=stage4_oof["msi_high"]["residual_only"],
         l_msi_comb=stage4_oof["msi_high"]["combined"],
+        discordance_margins=np.asarray(disc.get("margins_all", []), dtype=np.float64),
     )
 
     summary = {
