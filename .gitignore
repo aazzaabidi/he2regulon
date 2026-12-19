@@ -29,4 +29,8 @@ data/processed/*.npz
 # Large intermediate experiment arrays (keep JSON/CSV summaries & figures!)
 results/**/fair_benchmark_arrays.npz
 results/**/oof_and_cptac_predictions.npz
+results/v4_real_results/
+results/*.zip
+paper/overleaf_ready/
+paper/overleaf_upload_bundle.zip
 *.html

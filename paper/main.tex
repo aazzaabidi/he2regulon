@@ -1,0 +1,52 @@
+\documentclass[a4paper,fleqn]{cas-sc}
+
+\usepackage[numbers]{natbib}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+
+\graphicspath{{../results/}{./}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{From Histology to Transcription Factor Regulons}
+\shortauthors{First Author et al.}
+
+\title [mode = title]{From Histology to Transcription Factor Regulons: An Interpretable Framework for Auditing and Building Computational Pathology Classifiers}
+
+\author[1]{First Author}[orcid=0000-0000-0000-0000]
+\cormark[1]
+\ead{author.email@univ.fr}
+\author[1]{Second Author}
+\ead{second.author@univ.fr}
+\author[1]{Third Author}
+\ead{third.author@univ.fr}
+
+\affiliation[1]{organization={Department / Institution},
+                city={City},
+                country={Country}}
+\cortext[cor1]{Corresponding author}
+
+\input{0-abstract}
+
+\begin{keywords}
+Computational pathology \sep Concept bottleneck models \sep Transcription factor regulons \sep Learning using privileged information \sep Shortcut auditing \sep Microsatellite instability
+\end{keywords}
+
+\maketitle
+
+\input{1-introduction}
+\input{2-datasets}
+\input{3-method}
+\input{4-experimentations}
+\input{5-results}
+\input{6-discussion}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
