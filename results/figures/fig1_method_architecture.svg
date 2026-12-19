@@ -146,7 +146,7 @@
 <circle cx="232" cy="594" r="2.7" fill="#1E3A8A"/>
 <circle cx="232" cy="606" r="2.7" fill="#1E3A8A"/>
 <text x="212" y="638" text-anchor="middle" class="box-t">Frozen Foundation</text>
-<text x="212" y="653" text-anchor="middle" class="box-t">Model (UNI)</text>
+<text x="212" y="653" text-anchor="middle" class="box-t">Model (Phikon-v2)</text>
 <text x="212" y="676" text-anchor="middle" class="pill" style="fill:#1D4ED8">Patch Bag Bᵢ</text>
 <rect x="290" y="572" width="116" height="128" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
 <rect x="330" y="584" width="8.5" height="7.5" fill="#1E3A8A"/>
@@ -166,9 +166,9 @@
 <rect x="348" y="608" width="8.5" height="7.5" fill="#38BDF8"/>
 <rect x="357" y="608" width="8.5" height="7.5" fill="#2563EB"/>
 <rect x="330" y="584" width="36" height="32" fill="none" stroke="#334155" stroke-width="1"/>
-<text x="348" y="638" text-anchor="middle" class="box-t">RNA-Supervised</text>
-<text x="348" y="653" text-anchor="middle" class="box-t">Attention MIL</text>
-<text x="348" y="676" text-anchor="middle" class="box-s">g<tspan baseline-shift="sub" font-size="78%">θ</tspan>(B<tspan baseline-shift="sub" font-size="78%">i</tspan>) → z<tspan baseline-shift="sub" font-size="78%">i</tspan></text>
+<text x="348" y="638" text-anchor="middle" class="box-t">Multi-Scale Slide</text>
+<text x="348" y="653" text-anchor="middle" class="box-t">Pooling [μ, σ]</text>
+<text x="348" y="676" text-anchor="middle" class="box-s">f<tspan baseline-shift="sub" font-size="78%">i</tspan> = [μ(B<tspan baseline-shift="sub" font-size="78%">i</tspan>), σ(B<tspan baseline-shift="sub" font-size="78%">i</tspan>)]</text>
 <rect x="422" y="572" width="106" height="128" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.4"/>
 <line x1="455" y1="614" x2="495" y2="614" stroke="#334155" stroke-width="1.3"/>
 <line x1="455" y1="586" x2="455" y2="614" stroke="#334155" stroke-width="1.3"/>
@@ -178,7 +178,7 @@
 <rect x="486" y="592" width="6.5" height="22" rx="1" fill="#7C3AED"/>
 <text x="475" y="638" text-anchor="middle" class="box-t">Predicted</text>
 <text x="475" y="653" text-anchor="middle" class="box-t">Proxies (R̂)</text>
-<text x="475" y="676" text-anchor="middle" class="box-s">φ<tspan baseline-shift="sub" font-size="78%">ψ</tspan>(z<tspan baseline-shift="sub" font-size="78%">i</tspan>)</text>
+<text x="475" y="676" text-anchor="middle" class="box-s">RidgeCV (α<tspan baseline-shift="sub" font-size="78%">k</tspan>)</text>
 <line x1="135" y1="630" x2="147" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
 <line x1="275" y1="630" x2="287" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
 <line x1="407" y1="630" x2="419" y2="630" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
@@ -238,9 +238,9 @@
 <rect x="896" y="91" width="8" height="7" rx="1" fill="#EF4444"/>
 <rect x="905" y="91" width="8" height="7" rx="1" fill="#93C5FD"/>
 <text x="873" y="122" text-anchor="middle" class="box-t">Linear &amp; Nonlinear Nulls</text>
-<text x="873" y="142" text-anchor="middle" class="box-s">Ridge + GBDT: CellViT,</text>
-<text x="873" y="157" text-anchor="middle" class="box-s">BayesPrism / CIBERSORTx,</text>
-<text x="873" y="172" text-anchor="middle" class="box-s">Site, Grade &amp; Purity</text>
+<text x="873" y="142" text-anchor="middle" class="box-s">Ridge + GBDT: Bulk-RNA</text>
+<text x="873" y="157" text-anchor="middle" class="box-s">Epithelial/Stroma/Immune,</text>
+<text x="873" y="172" text-anchor="middle" class="box-s">&amp; Anatomical Site</text>
 <rect x="996" y="54" width="196" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
 <line x1="1056" y1="96" x2="1094" y2="96" stroke="#334155" stroke-width="1.3"/>
 <line x1="1056" y1="68" x2="1056" y2="96" stroke="#334155" stroke-width="1.3"/>
@@ -254,36 +254,24 @@
 <text x="1094" y="159" text-anchor="middle" class="box-s">Per-Fold &amp; 95% CIs</text>
 <text x="1094" y="174" text-anchor="middle" class="box-s">BH-FDR q &lt; 0.05</text>
 <rect x="1216" y="54" width="198" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
-<rect x="1282" y="66" width="36" height="32" rx="4" fill="#F5D0FE" stroke="#A21CAF" stroke-width="1.1"/>
-<circle cx="1291.0" cy="75.6" r="4.5" fill="#C026D3" fill-opacity="0.55"/>
-<circle cx="1291.0" cy="75.6" r="1.9" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1305.4" cy="75.0" r="5" fill="#9333EA" fill-opacity="0.55"/>
-<circle cx="1305.4" cy="75.0" r="2.1" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1298.2" cy="85.8" r="5.5" fill="#A855F7" fill-opacity="0.55"/>
-<circle cx="1298.2" cy="85.8" r="2.3" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1309.0" cy="89.0" r="4" fill="#C026D3" fill-opacity="0.55"/>
-<circle cx="1309.0" cy="89.0" r="1.7" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1289.9" cy="90.0" r="3.8" fill="#7E22CE" fill-opacity="0.55"/>
-<circle cx="1289.9" cy="90.0" r="1.6" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1301.8" cy="79.4" r="3.5" fill="#E879F9" fill-opacity="0.55"/>
-<circle cx="1301.8" cy="79.4" r="1.5" fill="#581C87" fill-opacity="0.75"/>
-<circle cx="1290" cy="73" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1300" cy="73" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1310" cy="73" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1290" cy="82" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1300" cy="82" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1310" cy="82" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1290" cy="91" r="2.3" fill="#EC4899" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1300" cy="91" r="2.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1310" cy="91" r="2.3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.6"/>
-<circle cx="1334" cy="79" r="9" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
-<circle cx="1332" cy="77" r="2.2" fill="#0D9488"/>
-<circle cx="1337" cy="81" r="2.2" fill="#EC4899"/>
-<line x1="1340.5" y1="85.5" x2="1347" y2="92" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round"/>
-<text x="1315" y="122" text-anchor="middle" class="box-t">Resolution-Matched ST</text>
-<text x="1315" y="142" text-anchor="middle" class="box-s">HEST-1k / Visium HD</text>
-<text x="1315" y="157" text-anchor="middle" class="box-s">128 μm Tumor Patches,</text>
-<text x="1315" y="172" text-anchor="middle" class="box-s">Spatial Perm. Control</text>
+<circle cx="1294" cy="82" r="13" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="1.5"/>
+<ellipse cx="1294" cy="82" rx="6" ry="13" fill="none" stroke="#3B82F6" stroke-width="1.1"/>
+<line x1="1281" y1="82" x2="1307" y2="82" stroke="#3B82F6" stroke-width="1.1"/>
+<path d="M1283,76 Q1294,79 1305,76" fill="none" stroke="#3B82F6" stroke-width="0.9"/>
+<path d="M1283,88 Q1294,85 1305,88" fill="none" stroke="#3B82F6" stroke-width="0.9"/>
+<line x1="1310" y1="82" x2="1321" y2="82" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+<rect x="1326" y="74" width="24" height="22" rx="2" fill="#F8FAFC" stroke="#1E3A8A" stroke-width="1.4"/>
+<rect x="1335" y="78" width="6" height="2" fill="#DC2626"/>
+<rect x="1337" y="76" width="2" height="6" fill="#DC2626"/>
+<rect x="1330" y="85" width="4" height="4" fill="#93C5FD"/>
+<rect x="1342" y="85" width="4" height="4" fill="#93C5FD"/>
+<rect x="1336" y="89" width="4" height="7" fill="#1E3A8A"/>
+<circle cx="1350" cy="74" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="1.2"/>
+<polyline points="1347,74 1349.2,76.3 1353.2,71.8" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1315" y="122" text-anchor="middle" class="box-t">Zero-Shot External</text>
+<text x="1315" y="142" text-anchor="middle" class="box-s">CPTAC-2 (N = 106)</text>
+<text x="1315" y="157" text-anchor="middle" class="box-s">Frozen H&amp;E-Only,</text>
+<text x="1315" y="172" text-anchor="middle" class="box-s">95% Patient CIs</text>
 <line x1="973" y1="128" x2="993" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
 <line x1="1193" y1="128" x2="1213" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
 <text x="1094" y="226" text-anchor="middle" class="footnote">Biological Go/No-Go Gate: Morphological Signal Beyond Estimated Tissue Composition</text>
@@ -319,7 +307,7 @@
 <text x="1008" y="389" class="box-s" style="font-size:10.5px">Inject / Remove / Reverse</text>
 <circle cx="998" cy="406.5" r="4" fill="#0D9488"/>
 <text x="1008" y="410" class="box-t" style="font-size:11.4px">Controls:</text>
-<text x="1008" y="425" class="box-s" style="font-size:10.5px">Matched-AUROC &amp; Oracle</text>
+<text x="1008" y="425" class="box-s" style="font-size:10.5px">2 Clean Archs &amp; OOF Oracle</text>
 <rect x="1228" y="282" width="186" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
 <line x1="1321" y1="298" x2="1321" y2="326" stroke="#475569" stroke-width="1.4" stroke-dasharray="2,2"/>
 <rect x="1297" y="301" width="21" height="6" rx="1.5" fill="#2563EB"/>
@@ -327,10 +315,10 @@
 <rect x="1324" y="306" width="22" height="6" rx="1.5" fill="#EA580C"/>
 <rect x="1324" y="316" width="14" height="6" rx="1.5" fill="#FB923C"/>
 <text x="1321" y="352" text-anchor="middle" class="box-t">Error Dissection</text>
-<text x="1321" y="374" text-anchor="middle" class="box-s">Visual Errors (m &gt; 0)</text>
+<text x="1321" y="374" text-anchor="middle" class="box-s">Visual Errors (m ≥ 0)</text>
 <text x="1321" y="389" text-anchor="middle" class="box-s">vs.</text>
 <text x="1321" y="404" text-anchor="middle" class="box-s">Molecular Discordance</text>
-<text x="1321" y="419" text-anchor="middle" class="box-s">(m ≤ 0)</text>
+<text x="1321" y="419" text-anchor="middle" class="box-s">(m &lt; 0)</text>
 <line x1="957" y1="362" x2="977" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
 <line x1="1205" y1="362" x2="1225" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
 <line x1="698" y1="362" x2="771" y2="362" stroke="#D97706" stroke-width="3.2" marker-end="url(#arr-orange)"/>
@@ -350,7 +338,7 @@
 <circle cx="650.9" cy="591.4" r="1.5" fill="#581C87" fill-opacity="0.75"/>
 <text x="649.0" y="631" text-anchor="middle" class="box-t">Independent Frozen</text>
 <text x="649.0" y="646" text-anchor="middle" class="box-t">Black-Box Classifiers</text>
-<text x="649.0" y="665" text-anchor="middle" class="box-s">(ABMIL / CLAM)</text>
+<text x="649.0" y="665" text-anchor="middle" class="box-s">(ABMIL / MeanPool-MLP)</text>
 <text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 4: Regulon-Governed Classifier &amp; Zero-Shot Test</text>
 <rect x="774" y="508" width="248" height="110" rx="10" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2.2" filter="url(#shadow)"/>
 <text x="898" y="532" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Primary: Cross-Fitted Linear</text>
@@ -401,7 +389,7 @@
 <text x="1332" y="612" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Zero-Shot Visual Test</text>
 <text x="1332" y="628" text-anchor="middle" class="box-t" style="fill:#1E3A8A">(CPTAC-2)</text>
 <text x="1332" y="652" text-anchor="middle" class="box-s">H&amp;E-Only, Frozen</text>
-<text x="1332" y="667" text-anchor="middle" class="box-s">FFPE / Frozen Stratified</text>
+<text x="1332" y="667" text-anchor="middle" class="box-s">N = 106 (MSI &amp; Stage)</text>
 <path d="M1022,563 L1036,563 Q1042,563 1042,570 L1042,598 Q1042,604 1048,604 L1053,604" fill="none" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>
 <path d="M1022,677 L1036,677 Q1042,677 1042,670 L1042,630 Q1042,624 1048,624 L1053,624" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#arr-gray)"/>
 <line x1="1225" y1="614" x2="1247" y2="614" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>
@@ -411,5 +399,5 @@
 <path d="M748,506 L756,506 Q764,506 764,498 L764,418 Q764,410 771,410" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#arr-slate)"/>
 <path d="M728,506 Q738,496 748,506" fill="none" stroke="#475569" stroke-width="2.0"/>
 <path d="M202,700 L202,756 Q202,764 210,764 L750,764 Q758,764 758,756 L758,677 Q758,677 771,677" fill="none" stroke="#64748B" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arr-gray)"/>
-<text x="480" y="784" text-anchor="middle" class="pill" style="fill:#334155">Independent Residual Path Directly from Patch Bag B<tspan baseline-shift="sub" font-size="78%">i</tspan> (Bypasses Stage 1B MIL)</text>
+<text x="480" y="784" text-anchor="middle" class="pill" style="fill:#334155">Independent Residual Path Directly from Patch Bag B<tspan baseline-shift="sub" font-size="78%">i</tspan> (Bypasses Stage 1B Bottleneck)</text>
 </svg>

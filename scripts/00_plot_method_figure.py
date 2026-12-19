@@ -257,18 +257,18 @@ def build_svg() -> str:
 
     card(150, b1b_y, 124, b1b_h, fill="#EFF6FF", stroke="#3B82F6", sw=1.6, rx=8)
     icon_frozen_fm(186, b1b_y + 12)
-    text_lines(212, b1b_y + 66, ["Frozen Foundation", "Model (UNI)"], cls="box-t", dy=15)
+    text_lines(212, b1b_y + 66, ["Frozen Foundation", "Model (Phikon-v2)"], cls="box-t", dy=15)
     text_lines(212, b1b_y + 104, ["Patch Bag Bᵢ"], cls="pill", color="#1D4ED8")
 
     card(290, b1b_y, 116, b1b_h, fill="#FFFFFF", stroke="#CBD5E1", sw=1.2, rx=8)
     icon_attn_grid(330, b1b_y + 12)
-    text_lines(348, b1b_y + 66, ["RNA-Supervised", "Attention MIL"], cls="box-t", dy=15)
-    s.append(f'<text x="348" y="{b1b_y+104}" text-anchor="middle" class="box-s">g<tspan baseline-shift="sub" font-size="78%">θ</tspan>(B<tspan baseline-shift="sub" font-size="78%">i</tspan>) → z<tspan baseline-shift="sub" font-size="78%">i</tspan></text>')
+    text_lines(348, b1b_y + 66, ["Multi-Scale Slide", "Pooling [μ, σ]"], cls="box-t", dy=15)
+    s.append(f'<text x="348" y="{b1b_y+104}" text-anchor="middle" class="box-s">f<tspan baseline-shift="sub" font-size="78%">i</tspan> = [μ(B<tspan baseline-shift="sub" font-size="78%">i</tspan>), σ(B<tspan baseline-shift="sub" font-size="78%">i</tspan>)]</text>')
 
     card(422, b1b_y, 106, b1b_h, fill="#FFFFFF", stroke="#60A5FA", sw=1.4, rx=8)
     icon_bars(455, b1b_y + 12)
     text_lines(475, b1b_y + 66, ["Predicted", "Proxies (R̂)"], cls="box-t", dy=15)
-    s.append(f'<text x="475" y="{b1b_y+104}" text-anchor="middle" class="box-s">φ<tspan baseline-shift="sub" font-size="78%">ψ</tspan>(z<tspan baseline-shift="sub" font-size="78%">i</tspan>)</text>')
+    s.append(f'<text x="475" y="{b1b_y+104}" text-anchor="middle" class="box-s">RidgeCV (α<tspan baseline-shift="sub" font-size="78%">k</tspan>)</text>')
 
     s.append(f'<line x1="135" y1="{b1b_y+58}" x2="147" y2="{b1b_y+58}" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>')
     s.append(f'<line x1="275" y1="{b1b_y+58}" x2="287" y2="{b1b_y+58}" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>')
@@ -315,7 +315,7 @@ def build_svg() -> str:
     card(774, s2y, 198, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
     icon_cells_null(830, s2y + 12)
     text_lines(873, s2y + 68, ["Linear & Nonlinear Nulls"], cls="box-t")
-    text_lines(873, s2y + 88, ["Ridge + GBDT: CellViT,", "BayesPrism / CIBERSORTx,", "Site, Grade & Purity"], cls="box-s", dy=15)
+    text_lines(873, s2y + 88, ["Ridge + GBDT: Bulk-RNA", "Epithelial/Stroma/Immune,", "& Anatomical Site"], cls="box-s", dy=15)
 
     card(996, s2y, 196, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
     icon_r2_chart(1056, s2y + 12)
@@ -323,9 +323,9 @@ def build_svg() -> str:
     text_lines(1094, s2y + 105, ["Per-Fold & 95% CIs", "BH-FDR q < 0.05"], cls="box-s", dy=15)
 
     card(1216, s2y, 198, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
-    icon_spatial(1282, s2y + 12)
-    text_lines(1315, s2y + 68, ["Resolution-Matched ST"], cls="box-t")
-    text_lines(1315, s2y + 88, ["HEST-1k / Visium HD", "128 μm Tumor Patches,", "Spatial Perm. Control"], cls="box-s", dy=15)
+    icon_cptac_globe_hosp(1278, s2y + 12)
+    text_lines(1315, s2y + 68, ["Zero-Shot External"], cls="box-t")
+    text_lines(1315, s2y + 88, ["CPTAC-2 (N = 106)", "Frozen H&E-Only,", "95% Patient CIs"], cls="box-s", dy=15)
 
     s.append(f'<line x1="973" y1="{s2y+74}" x2="993" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
     s.append(f'<line x1="1193" y1="{s2y+74}" x2="1213" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
@@ -353,7 +353,7 @@ def build_svg() -> str:
     bullets = [
         ("#64748B", "Negative (~0):", "Permuted & Site-Only (TSS)"),
         ("#DC2626", "Counterfactual:", "Inject / Remove / Reverse"),
-        ("#0D9488", "Controls:", "Matched-AUROC & Oracle"),
+        ("#0D9488", "Controls:", "2 Clean Archs & OOF Oracle"),
     ]
     for idx_b, (bcol, bhead, bsub) in enumerate(bullets):
         by_b = s3y + 56 + idx_b * 36
@@ -364,7 +364,7 @@ def build_svg() -> str:
     card(1228, s3y, 186, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     icon_error_split(1289, s3y + 14)
     text_lines(1321, s3y + 70, ["Error Dissection"], cls="box-t")
-    text_lines(1321, s3y + 92, ["Visual Errors (m > 0)", "vs.", "Molecular Discordance", "(m ≤ 0)"], cls="box-s", dy=15)
+    text_lines(1321, s3y + 92, ["Visual Errors (m ≥ 0)", "vs.", "Molecular Discordance", "(m < 0)"], cls="box-s", dy=15)
 
     s.append(f'<line x1="957" y1="{s3y+80}" x2="977" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
     s.append(f'<line x1="1205" y1="{s3y+80}" x2="1225" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
@@ -377,7 +377,7 @@ def build_svg() -> str:
     card(bbx, bby, bbw, bbh, fill="#F8FAFC", stroke="#64748B", sw=1.4, rx=9, shadow=True)
     icon_he_patch(bbx + 54, bby + 12, 38, 32)
     text_lines(bbx + bbw/2, bby + 65, ["Independent Frozen", "Black-Box Classifiers"], cls="box-t", dy=15)
-    text_lines(bbx + bbw/2, bby + 99, ["(ABMIL / CLAM)"], cls="box-s")
+    text_lines(bbx + bbw/2, bby + 99, ["(ABMIL / MeanPool-MLP)"], cls="box-s")
 
     # =========================================================================
     # STAGE 4 (BOTTOM-RIGHT, NAVY BLUE): REGULON-GOVERNED CLASSIFIER & ZERO-SHOT
@@ -414,7 +414,7 @@ def build_svg() -> str:
     card(1250, s4y + 34, 164, 144, fill="#EFF6FF", stroke="#1E3A8A", sw=1.5, rx=10)
     icon_cptac_globe_hosp(1295, s4y + 48)
     text_lines(1332, s4y + 104, ["Zero-Shot Visual Test", "(CPTAC-2)"], cls="box-t", dy=16, color="#1E3A8A")
-    text_lines(1332, s4y + 144, ["H&E-Only, Frozen", "FFPE / Frozen Stratified"], cls="box-s", dy=15)
+    text_lines(1332, s4y + 144, ["H&E-Only, Frozen", "N = 106 (MSI & Stage)"], cls="box-s", dy=15)
 
     # Connectors inside Stage 4
     s.append(f'<path d="M1022,{s4y+55} L1036,{s4y+55} Q1042,{s4y+55} 1042,{s4y+62} L1042,{s4y+90} Q1042,{s4y+96} 1048,{s4y+96} L1053,{s4y+96}" fill="none" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>')
@@ -435,7 +435,7 @@ def build_svg() -> str:
 
     # 3) Frozen Foundation Model (B_i) -> Independent Residual Path
     s.append(f'<path d="M202,700 L202,756 Q202,764 210,764 L750,764 Q758,764 758,756 L758,{s4ry+43} Q758,{s4ry+43} 771,{s4ry+43}" fill="none" stroke="#64748B" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arr-gray)"/>')
-    s.append('<text x="480" y="784" text-anchor="middle" class="pill" style="fill:#334155">Independent Residual Path Directly from Patch Bag B<tspan baseline-shift="sub" font-size="78%">i</tspan> (Bypasses Stage 1B MIL)</text>')
+    s.append('<text x="480" y="784" text-anchor="middle" class="pill" style="fill:#334155">Independent Residual Path Directly from Patch Bag B<tspan baseline-shift="sub" font-size="78%">i</tspan> (Bypasses Stage 1B Bottleneck)</text>')
 
     s.append("</svg>")
     return "\n".join(s)

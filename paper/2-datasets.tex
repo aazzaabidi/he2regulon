@@ -3,7 +3,7 @@
 
 We evaluate our framework across two paired multi-institutional colorectal cancer (CRC) cohorts summarized in Table~\ref{tab:datasets} and Figure~\ref{fig:cohorts_splits}: a discovery cohort (TCGA-COAD/READ) and a strictly external test cohort (CPTAC-2).
 
-\begin{table}[pos=H]
+\begin{table}[pos=tb]
 \centering
 \caption{Summary of paired colorectal multimodal datasets. Patient, diagnostic slide, and scored RNA-seq counts are reported separately.}
 \label{tab:datasets}
@@ -36,7 +36,7 @@ Intersecting open formalin-fixed paraffin-embedded (FFPE) diagnostic WSIs (DX) w
 \paragraph{External Cohort (CPTAC-2) and Transparency.}
 External testing uses CPTAC-2 CRC ($N = 106$ patients with Genomic Data Commons [GDC] RNA-seq and Imaging Data Commons [IDC]/TCIA WSIs; $n = 105$ MSI: $24$ MSI-H / $81$ MSS; $n = 106$ stage: $52$ III/IV / $54$ I/II). Because IDC DICOM slide headers did not consistently encode FFPE versus fresh-frozen preservation metadata, CPTAC-2 is evaluated as a unified external cohort (noted in Section~\ref{sec:limitations}). No CPTAC-2 images, labels, or expression profiles are used for training, TF selection, tuning, or thresholding, enforcing strict zero-shot H\&E-only inference. For full transparency, we disclose that cross-cohort RNA comparison between TCGA and CPTAC-2 informed our choice of single-sample rank-ULM over cohort-anchored $z$-scoring; we thus distinguish strict zero-shot visual inference from a completely untouched external cohort.
 
-\begin{figure}[pos=H]
+\begin{figure}[pos=t]
 \centering
 \includegraphics[width=\textwidth]{figures/figS1_cohorts_and_splits}
 \caption{Cohort distributions and site-disjoint, MSI-balanced 5-fold CV splits.
