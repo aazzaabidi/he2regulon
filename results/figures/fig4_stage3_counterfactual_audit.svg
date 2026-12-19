@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="520" viewBox="0 0 1320 520">
+<style>
+  text { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; fill: #0F172A; }
+  .ptitle { font-size: 14.8px; font-weight: 700; }
+  .pbadge { font-size: 16.5px; font-weight: 800; }
+  .axis { font-size: 12.6px; fill: #1E293B; font-weight: 600; }
+  .tick { font-size: 11.4px; fill: #334155; }
+  .leg { font-size: 11.4px; fill: #0F172A; }
+  .annot { font-size: 11.0px; font-weight: 700; }
+  .tiny { font-size: 10.4px; fill: #475569; }
+</style>
+<rect width="1320" height="520" fill="#FFFFFF"/>
+<rect x="24" y="16" width="616" height="488" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="24" y="16" width="616" height="32" rx="10" fill="#2563EB" fill-opacity="0.10"/>
+<line x1="24" y1="48" x2="640" y2="48" stroke="#E2E8F0" stroke-width="1"/>
+<text x="38" y="37" class="pbadge">a</text>
+<text x="58" y="37" class="ptitle">Post-Hoc Audit: Global ρ_audit vs. Label-Conditioned ρ_cond</text>
+<rect x="172" y="68" width="444" height="344" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+<line x1="182.4" y1="68" x2="182.4" y2="412" stroke="#E2E8F0" stroke-width="1.1"/>
+<text x="182.4" y="428" text-anchor="middle" class="tick">-1.0</text>
+<line x1="286.6" y1="68" x2="286.6" y2="412" stroke="#E2E8F0" stroke-width="1.1"/>
+<text x="286.6" y="428" text-anchor="middle" class="tick">-0.5</text>
+<line x1="390.9" y1="68" x2="390.9" y2="412" stroke="#475569" stroke-width="1.1" stroke-dasharray="4,3"/>
+<text x="390.9" y="428" text-anchor="middle" class="tick">0.0</text>
+<line x1="495.1" y1="68" x2="495.1" y2="412" stroke="#E2E8F0" stroke-width="1.1"/>
+<text x="495.1" y="428" text-anchor="middle" class="tick">0.5</text>
+<line x1="599.3" y1="68" x2="599.3" y2="412" stroke="#E2E8F0" stroke-width="1.1"/>
+<text x="599.3" y="428" text-anchor="middle" class="tick">1.0</text>
+<rect x="586.6" y="76.3" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="553.3" y1="92.6" x2="578.7" y2="92.6" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="584.4" cy="92.6" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="562.5" y1="104.1" x2="577.0" y2="104.1" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="574.4,99.1 579.4,104.1 574.4,109.1 569.4,104.1" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="96.6" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">RNA-Oracle (OOF)</text>
+<rect x="173" y="117.1" width="442" height="49.1" fill="#F8FAFC"/>
+<rect x="566.8" y="125.4" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="459.5" y1="141.7" x2="555.2" y2="141.7" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="545.4" cy="141.7" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="502.6" y1="153.2" x2="550.8" y2="153.2" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="544.5,148.2 549.5,153.2 544.5,158.2 539.5,153.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="145.7" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">Clean ABMIL</text>
+<rect x="558.4" y="174.6" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="404.0" y1="190.9" x2="540.5" y2="190.9" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="527.6" cy="190.9" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="470.8" y1="202.4" x2="537.6" y2="202.4" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="526.2,197.4 531.2,202.4 526.2,207.4 521.2,202.4" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="194.9" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">Clean MeanPool-MLP</text>
+<rect x="173" y="215.4" width="442" height="49.1" fill="#F8FAFC"/>
+<rect x="566.8" y="223.7" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="459.5" y1="240.0" x2="555.2" y2="240.0" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="545.4" cy="240.0" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="502.6" y1="251.5" x2="550.8" y2="251.5" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="544.5,246.5 549.5,251.5 544.5,256.5 539.5,251.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="244.0" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">Shortcut Removed</text>
+<rect x="173" y="265.6" width="442" height="47.1" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+<rect x="589.7" y="272.8" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="305.9" y1="289.1" x2="473.5" y2="289.1" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="373.8" cy="289.1" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="334.0" y1="300.6" x2="493.6" y2="300.6" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="430.0,295.6 435.0,300.6 430.0,305.6 425.0,300.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="293.1" text-anchor="end" class="tick" font-weight="700" fill="#B91C1C">Shortcut Introduced</text>
+<rect x="173" y="313.7" width="442" height="49.1" fill="#F8FAFC"/>
+<rect x="188.5" y="322.0" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="383.4" y1="338.3" x2="525.7" y2="338.3" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="489.9" cy="338.3" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="395.3" y1="349.8" x2="525.9" y2="349.8" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="495.7,344.8 500.7,349.8 495.7,354.8 490.7,349.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="342.3" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">Shortcut Reversed</text>
+<rect x="317.8" y="371.1" width="9.6" height="9.6" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="300.6" y1="387.4" x2="481.3" y2="387.4" stroke="#0D9488" stroke-width="2.0"/>
+<circle cx="410.3" cy="387.4" r="4.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>
+<line x1="287.8" y1="398.9" x2="501.6" y2="398.9" stroke="#2563EB" stroke-width="2.0"/>
+<polygon points="428.5,393.9 433.5,398.9 428.5,403.9 423.5,398.9" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="164" y="391.4" text-anchor="end" class="tick" font-weight="700" fill="#0F172A">TSS-Only Null</text>
+<rect x="178" y="270.6" width="134" height="36" rx="5" fill="#FFFFFF" fill-opacity="0.92" stroke="#FCA5A5" stroke-width="0.9"/>
+<text x="185" y="284.6" class="annot" fill="#B91C1C">Naive ρ = 0.98 fooled!</text>
+<text x="185" y="299.6" class="tiny" fill="#991B1B">ρ_cond crosses 0 → caught</text>
+<rect x="46" y="456" width="572" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="60" y="467" width="10" height="10" rx="1.5" fill="#D97706"/>
+<text x="76" y="476" class="leg">Global ρ_audit</text>
+<circle cx="204" cy="472" r="4.8" fill="#0D9488"/>
+<text x="216" y="476" class="leg">Within MSI-H ρ_cond⁺ (95% CI)</text>
+<polygon points="422,467 427,472 422,477 417,472" fill="#2563EB"/>
+<text x="434" y="476" class="leg">Within MSS ρ_cond⁻ (95% CI)</text>
+<text x="394.0" y="446" text-anchor="middle" class="axis">Regulon Alignment Correlation (ρ)</text>
+<rect x="656" y="16" width="316" height="488" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="656" y="16" width="316" height="32" rx="10" fill="#DC2626" fill-opacity="0.10"/>
+<line x1="656" y1="48" x2="972" y2="48" stroke="#E2E8F0" stroke-width="1"/>
+<text x="670" y="37" class="pbadge">b</text>
+<text x="690" y="37" class="ptitle">Counterfactual Sensitivity</text>
+<rect x="710" y="72" width="240" height="332" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+<line x1="710" y1="396.2" x2="950" y2="396.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="703" y="400.2" text-anchor="end" class="tick">-1.0</text>
+<line x1="710" y1="318.3" x2="950" y2="318.3" stroke="#E2E8F0" stroke-width="1"/>
+<text x="703" y="322.3" text-anchor="end" class="tick">-0.5</text>
+<line x1="710" y1="240.3" x2="950" y2="240.3" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="703" y="244.3" text-anchor="end" class="tick">0.0</text>
+<line x1="710" y1="162.4" x2="950" y2="162.4" stroke="#E2E8F0" stroke-width="1"/>
+<text x="703" y="166.4" text-anchor="end" class="tick">0.5</text>
+<line x1="710" y1="84.5" x2="950" y2="84.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="703" y="88.5" text-anchor="end" class="tick">1.0</text>
+<polyline points="740.0,105.2 800.0,88.1 860.0,105.2 920.0,388.1" fill="none" stroke="#D97706" stroke-width="2.2" stroke-dasharray="5,3"/>
+<polyline points="740.0,124.8 800.0,253.1 860.0,124.8 920.0,166.3" fill="none" stroke="#0D9488" stroke-width="2.6"/>
+<polyline points="740.0,125.5 800.0,211.1 860.0,125.5 920.0,162.0" fill="none" stroke="#2563EB" stroke-width="2.2"/>
+<line x1="740.0" y1="189.0" x2="740.0" y2="117.5" stroke="#0D9488" stroke-width="1.6" stroke-opacity="0.75"/>
+<rect x="735.8" y="101.0" width="8.4" height="8.4" rx="1.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="740.0" cy="124.8" r="4.8" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2"/>
+<circle cx="740.0" cy="125.5" r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="740.0" y="421" text-anchor="middle" class="tick" font-weight="600">Clean</text>
+<line x1="800.0" y1="303.9" x2="800.0" y2="178.5" stroke="#0D9488" stroke-width="1.6" stroke-opacity="0.75"/>
+<rect x="795.8" y="83.9" width="8.4" height="8.4" rx="1.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="800.0" cy="253.1" r="4.8" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2"/>
+<circle cx="800.0" cy="211.1" r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="800.0" y="421" text-anchor="middle" class="tick" font-weight="600">+Shortcut</text>
+<line x1="860.0" y1="189.0" x2="860.0" y2="117.5" stroke="#0D9488" stroke-width="1.6" stroke-opacity="0.75"/>
+<rect x="855.8" y="101.0" width="8.4" height="8.4" rx="1.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="860.0" cy="124.8" r="4.8" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2"/>
+<circle cx="860.0" cy="125.5" r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="860.0" y="421" text-anchor="middle" class="tick" font-weight="600">Removed</text>
+<line x1="920.0" y1="245.9" x2="920.0" y2="139.6" stroke="#0D9488" stroke-width="1.6" stroke-opacity="0.75"/>
+<rect x="915.8" y="383.9" width="8.4" height="8.4" rx="1.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="920.0" cy="166.3" r="4.8" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2"/>
+<circle cx="920.0" cy="162.0" r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<text x="920.0" y="421" text-anchor="middle" class="tick" font-weight="600">Reversed</text>
+<text x="800.0" y="79.1" text-anchor="middle" class="annot" fill="#B45309">0.98</text>
+<text x="810.0" y="269.1" class="annot" fill="#0F766E">-0.08</text>
+<text x="830.0" y="446" text-anchor="middle" class="axis">Counterfactual Regime</text>
+<text x="674" y="238.0" text-anchor="middle" transform="rotate(-90 674 238.0)" class="axis">Audit Alignment (ρ)</text>
+<rect x="674" y="456" width="280" height="36" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="814" y="472" text-anchor="middle" class="tiny" font-weight="700">ρ_cond⁺ drops Δ = −0.82 under shortcut</text>
+<text x="814" y="486" text-anchor="middle" class="tiny">and recovers to 0.74 upon removal</text>
+<rect x="988" y="16" width="308" height="488" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="988" y="16" width="308" height="32" rx="10" fill="#7C3AED" fill-opacity="0.10"/>
+<line x1="988" y1="48" x2="1296" y2="48" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1002" y="37" class="pbadge">c</text>
+<text x="1022" y="37" class="ptitle">Error Dissection (n = 116 Errors)</text>
+<rect x="1038" y="72" width="236" height="332" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+<rect x="1039" y="73" width="97.3" height="330" fill="#F5F3FF"/>
+<rect x="1136.3" y="73" width="136.7" height="330" fill="#FFF7ED"/>
+<line x1="1038" y1="404.0" x2="1274" y2="404.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1031" y="408.0" text-anchor="end" class="tick">0</text>
+<line x1="1038" y1="328.5" x2="1274" y2="328.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1031" y="332.5" text-anchor="end" class="tick">5</text>
+<line x1="1038" y1="253.1" x2="1274" y2="253.1" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1031" y="257.1" text-anchor="end" class="tick">10</text>
+<line x1="1038" y1="177.6" x2="1274" y2="177.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1031" y="181.6" text-anchor="end" class="tick">15</text>
+<line x1="1038" y1="102.2" x2="1274" y2="102.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1031" y="106.2" text-anchor="end" class="tick">20</text>
+<text x="1057.7" y="420" text-anchor="middle" class="tick">-0.06</text>
+<text x="1097.0" y="420" text-anchor="middle" class="tick">-0.03</text>
+<text x="1136.3" y="420" text-anchor="middle" class="tick">0.00</text>
+<text x="1175.7" y="420" text-anchor="middle" class="tick">0.03</text>
+<text x="1215.0" y="420" text-anchor="middle" class="tick">0.06</text>
+<text x="1254.3" y="420" text-anchor="middle" class="tick">0.09</text>
+<rect x="1039.0" y="373.8" width="11.1" height="30.2" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1052.1" y="343.6" width="11.1" height="60.4" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1065.2" y="358.7" width="11.1" height="45.3" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1078.3" y="373.8" width="11.1" height="30.2" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1091.4" y="328.5" width="11.1" height="75.5" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1104.6" y="313.5" width="11.1" height="90.5" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1117.7" y="238.0" width="11.1" height="166.0" rx="1.5" fill="#7C3AED" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1130.8" y="162.5" width="11.1" height="241.5" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1143.9" y="268.2" width="11.1" height="135.8" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1157.0" y="192.7" width="11.1" height="211.3" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1170.1" y="132.4" width="11.1" height="271.6" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1183.2" y="328.5" width="11.1" height="75.5" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1196.3" y="253.1" width="11.1" height="150.9" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1209.4" y="298.4" width="11.1" height="105.6" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1235.7" y="388.9" width="11.1" height="15.1" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<rect x="1248.8" y="358.7" width="11.1" height="45.3" rx="1.5" fill="#EA580C" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.6"/>
+<line x1="1136.3" y1="72" x2="1136.3" y2="404" stroke="#0F172A" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="1046" y="90" class="annot" fill="#6D28D9">Molecularly</text>
+<text x="1046" y="104" class="annot" fill="#6D28D9">Discordant</text>
+<text x="1046" y="119" class="tiny" fill="#5B21B6">39 (33.6%)</text>
+<text x="1266" y="90" text-anchor="end" class="annot" fill="#C2410C">Visual</text>
+<text x="1266" y="104" text-anchor="end" class="annot" fill="#C2410C">Errors</text>
+<text x="1266" y="119" text-anchor="end" class="tiny" fill="#9A3412">77 (66.4%)</text>
+<text x="1156.0" y="444" text-anchor="middle" class="axis">RNA Centroid Margin m_i</text>
+<text x="1005" y="238.0" text-anchor="middle" transform="rotate(-90 1005 238.0)" class="axis">Misclassified Patients</text>
+<rect x="1004" y="456" width="276" height="36" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1142" y="472" text-anchor="middle" class="tiny" font-weight="700">m_i &lt; 0: RNA aligns with visual prediction</text>
+<text x="1142" y="486" text-anchor="middle" class="tiny">m_i ≥ 0: H&amp;E missed true molecular state</text>
+</svg>

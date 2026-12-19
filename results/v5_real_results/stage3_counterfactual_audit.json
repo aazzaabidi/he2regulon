@@ -1,0 +1,164 @@
+{
+  "counterfactual_regimes": {
+    "clean_abmil": {
+      "rho_audit": 0.8668,
+      "pval": 0.00332,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.7411,
+        "ci_95": [
+          0.3292,
+          0.7881
+        ],
+        "mean_abs_rho_cond": 0.1031
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.7369,
+        "ci_95": [
+          0.5358,
+          0.7674
+        ],
+        "mean_abs_rho_cond": 0.0811
+      }
+    },
+    "clean_meanpool_mlp": {
+      "rho_audit": 0.8269,
+      "pval": 0.00332,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.6557,
+        "ci_95": [
+          0.0631,
+          0.7178
+        ],
+        "mean_abs_rho_cond": 0.0959
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.6492,
+        "ci_95": [
+          0.3834,
+          0.704
+        ],
+        "mean_abs_rho_cond": 0.0683
+      }
+    },
+    "shortcut_introduced": {
+      "rho_audit": 0.9769,
+      "pval": 0.00332,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": -0.0819,
+        "ci_95": [
+          -0.4075,
+          0.3966
+        ],
+        "mean_abs_rho_cond": 0.1088
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.1879,
+        "ci_95": [
+          -0.2726,
+          0.4928
+        ],
+        "mean_abs_rho_cond": 0.0375
+      }
+    },
+    "shortcut_removed": {
+      "rho_audit": 0.8668,
+      "pval": 0.00332,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.7411,
+        "ci_95": [
+          0.3292,
+          0.7881
+        ],
+        "mean_abs_rho_cond": 0.1031
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.7369,
+        "ci_95": [
+          0.5358,
+          0.7674
+        ],
+        "mean_abs_rho_cond": 0.0811
+      }
+    },
+    "shortcut_reversed": {
+      "rho_audit": -0.948,
+      "pval": 1.0,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.475,
+        "ci_95": [
+          -0.0357,
+          0.6466
+        ],
+        "mean_abs_rho_cond": 0.1247
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.5029,
+        "ci_95": [
+          0.021,
+          0.6479
+        ],
+        "mean_abs_rho_cond": 0.0362
+      }
+    },
+    "tss_only_null": {
+      "rho_audit": -0.3275,
+      "pval": 1.0,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.0933,
+        "ci_95": [
+          -0.4331,
+          0.4339
+        ],
+        "mean_abs_rho_cond": 0.0001
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.1805,
+        "ci_95": [
+          -0.4945,
+          0.5313
+        ],
+        "mean_abs_rho_cond": 0.0001
+      }
+    },
+    "rna_oracle_ceiling": {
+      "rho_audit": 0.9622,
+      "pval": 0.00332,
+      "rho_cond_pos": {
+        "n": 95,
+        "alignment": 0.9286,
+        "ci_95": [
+          0.7794,
+          0.9012
+        ],
+        "mean_abs_rho_cond": 0.1623
+      },
+      "rho_cond_neg": {
+        "n": 480,
+        "alignment": 0.8806,
+        "ci_95": [
+          0.8232,
+          0.8928
+        ],
+        "mean_abs_rho_cond": 0.1944
+      }
+    }
+  },
+  "molecular_discordance": {
+    "n_errors": 116,
+    "n_visual_errors": 77,
+    "n_molecularly_discordant": 39,
+    "pct_molecularly_discordant": 33.6
+  }
+}

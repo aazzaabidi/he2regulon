@@ -1,34 +1,28 @@
 \section{Datasets and Preprocessing}
 \label{sec:data}
 
-We evaluate our framework across three paired colorectal cancer (CRC) data tiers summarized in Table~\ref{tab:datasets} and Figure~\ref{fig:cohorts_splits}: a multi-institutional discovery cohort (TCGA-COAD/READ), an external test cohort (CPTAC-2), and aligned whole-transcriptome ST slides (HEST-1k \cite{jaume2024hest} and Visium~HD).
+We evaluate our framework across two paired multi-institutional colorectal cancer (CRC) cohorts summarized in Table~\ref{tab:datasets} and Figure~\ref{fig:cohorts_splits}: a discovery cohort (TCGA-COAD/READ) and a strictly external test cohort (CPTAC-2).
 
 \begin{table}[pos=H]
 \centering
-\caption{Summary of colorectal multimodal datasets. Patient, diagnostic slide, and scored RNA-seq counts are reported separately.}
+\caption{Summary of paired colorectal multimodal datasets. Patient, diagnostic slide, and scored RNA-seq counts are reported separately.}
 \label{tab:datasets}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{2.9cm}p{3.4cm}p{2.5cm}p{3.1cm}p{3.9cm}@{}}
+\begin{tabular}{@{}p{3.0cm}p{3.5cm}p{2.7cm}p{3.3cm}p{3.9cm}@{}}
 \toprule
-\textbf{Cohort / Resource} & \textbf{Modalities} & \textbf{Source} & \textbf{Sample Counts} & \textbf{Primary Role} \\
+\textbf{Cohort} & \textbf{Modalities} & \textbf{Source} & \textbf{Sample Counts} & \textbf{Primary Role} \\
 \midrule
 TCGA-COAD/READ (Discovery) &
 FFPE H\&E WSI (DX) + Bulk RNA-seq (STAR-Counts) &
 NCI GDC / PanCanAtlas / cBioPortal &
 $609$ patients ($616$ DX slides; $608$ RNA; $575$ MSI, $494$ stage; $37$ TSS) &
-Training, site-disjoint $5$-fold CV, and shortcut audit benchmarks \\
+Training, site-disjoint $5$-fold CV, composition disentanglement, and shortcut auditing \\
 \addlinespace[0.25em]
 CPTAC-2 CRC (External) &
-H\&E WSI (FFPE / frozen stratified) + Bulk RNA-seq (STAR-Counts) &
+H\&E WSI (DICOM) + Bulk RNA-seq (STAR-Counts) &
 NCI IDC (TCIA) / NCI GDC / cBioPortal &
 $106$ patients ($106$ RNA; $105$ MSI, $106$ stage) &
 Strict zero-shot H\&E-only external inference across unseen centers \\
-\addlinespace[0.25em]
-HEST-1k \& Visium~HD (Spatial) &
-Aligned H\&E + Whole-Transcriptome ST &
-Hugging Face / 10x Genomics &
-Colorectal ST slides (resolution-matched bins) &
-Compartment-level validation adjusted for local mixing \& autocorrelation \\
 \bottomrule
 \end{tabular}%
 }
@@ -37,10 +31,10 @@ Compartment-level validation adjusted for local mixing \& autocorrelation \\
 \subsection{Cohorts, Endpoints, and Splitting Protocol}
 
 \paragraph{Discovery (TCGA-COAD/READ) and Site-Disjoint Splits.}
-Intersecting open formalin-fixed paraffin-embedded (FFPE) diagnostic WSIs (DX) with primary-tumor STAR-Counts RNA-seq (TCGA-COAD: $449$; TCGA-READ: $160$) yields $609$ paired patients ($616$ slides; $608$ scored RNA-seq profiles) across $37$ tissue source sites (TSS). Primary non-transcriptomic endpoints are harmonized MSI-H vs.\ MSS ($n = 575$: $95$ MSI-H / $480$ MSS; $574$ with RNA; MANTIS $\ge 0.40$ / MSIsensor $\ge 3.5$) and contrasting pathologic stage (Stage III/IV vs.\ I/II, $n = 494$: $207$ advanced / $287$ early; $493$ with RNA). For Stage~2 confounder adjustment, we extract anatomical site ($180$ right colon, $173$ left colon, $102$ rectum, $154$ unspecified; Figure~\ref{fig:cohorts_splits}B), histologic grade, and tumor purity. To eliminate institutional staining and scanner leakage \cite{howard2021impact}, we construct $5$-fold site-disjoint, class-balanced grouped splits by TSS (zero patient or hospital overlap; fold MSI-H rates $15.0\%\text{--}19.2\%$; Figure~\ref{fig:cohorts_splits}A), keeping multiple slides per patient strictly together. Controlled site-confounded splits and synthetic stain biases serve as Stage~3 shortcut benchmarks.
+Intersecting open formalin-fixed paraffin-embedded (FFPE) diagnostic WSIs (DX) with primary-tumor STAR-Counts RNA-seq (TCGA-COAD: $449$; TCGA-READ: $160$) yields $609$ paired patients ($616$ slides; $608$ scored RNA-seq profiles) across $37$ tissue source sites (TSS). Primary non-transcriptomic endpoints are harmonized MSI-H vs.\ MSS ($n = 575$: $95$ MSI-H / $480$ MSS; $574$ with RNA; MANTIS $\ge 0.40$ / MSIsensor $\ge 3.5$) and contrasting pathologic stage (Stage III/IV vs.\ I/II, $n = 494$: $207$ advanced / $287$ early; $493$ with RNA). For Stage~2 confounder adjustment, we extract anatomical site ($180$ right colon, $173$ left colon, $102$ rectum, $154$ unspecified; Figure~\ref{fig:cohorts_splits}B) together with bulk-RNA epithelial, stromal, and immune composition proxies (Section~\ref{sec:disentanglement}). To eliminate institutional staining and scanner leakage \cite{howard2021impact}, we construct $5$-fold site-disjoint, class-balanced grouped splits by TSS (zero patient or hospital overlap; fold MSI-H rates $15.0\%\text{--}19.2\%$; Figure~\ref{fig:cohorts_splits}A), keeping multiple slides per patient strictly together. Fold~0 contains a single large contributing center ($n = 171$), motivating per-fold alongside pooled reporting.
 
 \paragraph{External Cohort (CPTAC-2) and Transparency.}
-External testing uses CPTAC-2 CRC ($N = 106$ patients with Genomic Data Commons [GDC] RNA-seq and Imaging Data Commons [IDC]/TCIA WSIs; $n = 105$ MSI: $24$ MSI-H / $81$ MSS; $n = 106$ stage: $52$ III/IV / $54$ I/II), stratified case-by-case by preservation type (FFPE vs.\ fresh-frozen). No CPTAC-2 images, labels, or expression profiles are used for training, TF selection, tuning, or thresholding, enforcing strict zero-shot H\&E-only inference. For full transparency, we disclose that cross-cohort RNA comparison between TCGA and CPTAC-2 informed our choice of single-sample rank-ULM over cohort-anchored $z$-scoring; we thus distinguish strict zero-shot visual inference from a completely untouched external cohort.
+External testing uses CPTAC-2 CRC ($N = 106$ patients with Genomic Data Commons [GDC] RNA-seq and Imaging Data Commons [IDC]/TCIA WSIs; $n = 105$ MSI: $24$ MSI-H / $81$ MSS; $n = 106$ stage: $52$ III/IV / $54$ I/II). Because IDC DICOM slide headers did not consistently encode FFPE versus fresh-frozen preservation metadata, CPTAC-2 is evaluated as a unified external cohort (noted in Section~\ref{sec:limitations}). No CPTAC-2 images, labels, or expression profiles are used for training, TF selection, tuning, or thresholding, enforcing strict zero-shot H\&E-only inference. For full transparency, we disclose that cross-cohort RNA comparison between TCGA and CPTAC-2 informed our choice of single-sample rank-ULM over cohort-anchored $z$-scoring; we thus distinguish strict zero-shot visual inference from a completely untouched external cohort.
 
 \begin{figure}[pos=H]
 \centering
@@ -52,8 +46,8 @@ External testing uses CPTAC-2 CRC ($N = 106$ patients with Genomic Data Commons 
 \end{figure}
 
 \subsection{Multimodal Preprocessing}
-\paragraph{WSI Patching and Spatial Matching.}
-WSIs undergo foreground tissue segmentation (brightness and saturation thresholding) and non-overlapping tiling into $256 \times 256$-pixel patches at $20\times$ (${\sim}0.5\,\mu\text{m/px}$, ${\sim}128\,\mu\text{m}$ width), embedded with a frozen pathology foundation model \cite{chen2024uni} ($d = 1024$) into slide bags $\mathcal{B}_i = \{\mathbf{h}_{i,1}, \dots, \mathbf{h}_{i,M_i}\}$. On whole-transcriptome ST cohorts (HEST-1k \cite{jaume2024hest}, Visium~HD; prioritized for target coverage $G_{\text{cov}} \ge 15$), ST spots and bins are spatially aggregated to match the ${\sim}128\,\mu\text{m}$ H\&E patch footprint before scoring, with autocorrelation-aware testing (Section~\ref{sec:disentanglement}).
+\paragraph{WSI Patching and Foundation Embedding.}
+WSIs undergo foreground tissue segmentation (brightness and saturation thresholding) and non-overlapping tiling into $256 \times 256$-pixel patches at $20\times$ magnification (${\sim}0.5\,\mu\text{m/px}$, ${\sim}128\,\mu\text{m}$ width, up to $2{,}000$ patches sampled per slide). Patches are resized to $224 \times 224$ pixels and embedded with the frozen open-access pathology foundation model Phikon-v2 \cite{filiot2024phikonv2} (DINOv2-Large, $d = 1024$) into slide bags $\mathcal{B}_i = \{\mathbf{h}_{i,1}, \dots, \mathbf{h}_{i,M_i}\}$.
 
 \paragraph{Transcriptomic Normalization.}
-Bulk STAR-Counts expression is converted to $x_{i,g} = \log_2(\text{TPM}_{i,g} + 1)$ using transcripts per million (TPM) across protein-coding genes and scored via train-filtered single-sample rank-ULM (Section~\ref{sec:regulon_targets}), with fold-anchored $z$-scoring retained as a harmonization baseline. Aggregated ST unique molecular identifier (UMI) counts are normalized as $\log_2(1 + \text{CP10K})$ (counts per $10{,}000$) prior to single-sample rank-ULM.
+Bulk STAR-Counts expression is converted to $x_{i,g} = \log_2(\text{TPM}_{i,g} + 1)$ using transcripts per million (TPM) across protein-coding genes and scored via train-filtered single-sample rank-ULM (Section~\ref{sec:regulon_targets}), with fold-anchored $z$-scoring retained as a harmonization baseline.
