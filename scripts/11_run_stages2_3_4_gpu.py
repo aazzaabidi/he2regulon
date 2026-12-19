@@ -382,6 +382,38 @@ def _split_internal_val(
     return perm[n_va:], perm[:n_va]
 
 
+def fit_multiscale_ridge_regulons(
+    X_mean_np: np.ndarray,
+    X_std_np: np.ndarray,
+    tr_idx: np.ndarray,
+    R_tr: np.ndarray,
+    va_idx: np.ndarray,
+    save_path: Path | None = None,
+) -> tuple[np.ndarray, StandardScaler, RidgeCV]:
+    """Leak-free per-TF RidgeCV readout over frozen multi-scale [X_mean, X_std] slide statistics.
+    Avoids in-sample neural memorization while selecting exact per-TF L2 shrinkage via analytical GCV."""
+    F_tr = np.hstack([X_mean_np[tr_idx], X_std_np[tr_idx]])
+    F_va = np.hstack([X_mean_np[va_idx], X_std_np[va_idx]])
+    feat_scaler = StandardScaler().fit(F_tr)
+    ridge_head = RidgeCV(alphas=np.logspace(1.0, 5.5, 16), alpha_per_target=True).fit(
+        feat_scaler.transform(F_tr), R_tr
+    )
+    va_out = ridge_head.predict(feat_scaler.transform(F_va)).astype(np.float32)
+    if save_path is not None:
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "ridge_coef": ridge_head.coef_.astype(np.float32),
+                "ridge_intercept": ridge_head.intercept_.astype(np.float32),
+                "ridge_alphas": np.asarray(ridge_head.alpha_, dtype=np.float32),
+                "scaler_mean": feat_scaler.mean_.astype(np.float32),
+                "scaler_scale": feat_scaler.scale_.astype(np.float32),
+            },
+            save_path,
+        )
+    return va_out, feat_scaler, ridge_head
+
+
 def train_mil_regulon_regressor(
     X_pad: torch.Tensor,
     mask: torch.Tensor,
@@ -806,20 +838,12 @@ def main() -> None:
         for inf in inner_folds:
             itr_loc = np.where(folds[tr_idx] != inf)[0]
             iva_loc = np.where(folds[tr_idx] == inf)[0]
-            _, r_iva, _, _ = train_mil_regulon_regressor(
-                X_tcga_pad,
-                M_tcga_pad,
+            r_iva, _, _ = fit_multiscale_ridge_regulons(
                 X_tcga_mean_np,
                 X_tcga_std_np,
                 tr_idx[itr_loc],
                 R_tr_all[itr_loc],
                 tr_idx[iva_loc],
-                R_tr_all[iva_loc],
-                d_in=d_in,
-                device=device,
-                epochs=max(30, args.epochs - 10),
-                patience=args.patience,
-                seed=100 * vf + inf,
             )
             R_cf_tr[iva_loc] = r_iva
 
@@ -835,23 +859,16 @@ def main() -> None:
             f"(median r={np.median(r_inner):.3f}, max r={np.nanmax(r_inner):.3f})"
         )
 
-        # Outer fold MIL regulon regressor (saves best model checkpoint!)
-        model_reg, R_va_pred, reg_scaler, reg_ridge = train_mil_regulon_regressor(
-            X_tcga_pad,
-            M_tcga_pad,
+        # Outer fold multi-scale RidgeCV regulon predictor (leak-free frozen [X_mean, X_std], saves checkpoint!)
+        R_va_pred, reg_scaler, reg_ridge = fit_multiscale_ridge_regulons(
             X_tcga_mean_np,
             X_tcga_std_np,
             tr_idx,
             R_tr_all,
             va_idx,
-            R_va,
-            d_in=d_in,
-            device=device,
-            epochs=args.epochs,
-            patience=args.patience,
-            seed=42 + vf,
             save_path=ckpt_dir / f"stage1b_regulon_fold{vf}.pt",
         )
+        model_reg = TwoStageRegulonClassifier(d_in=d_in, n_regulons=100, dropout=0.35).to(device)
         R_tcga_pred_oof[va_idx] = R_va_pred
         r_va_outer = np.array([pearson_r_np(R_va[:, k], R_va_pred[:, k]) for k in range(100)])
         top5 = np.argsort(r_va_outer)[-5:][::-1]
@@ -860,8 +877,7 @@ def main() -> None:
 
         R_cp_pred = None
         if len(cptac_pids):
-            z_cp = extract_mil_z_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
-            F_cp = np.hstack([X_cp_mean_np, X_cp_std_np, z_cp])
+            F_cp = np.hstack([X_cp_mean_np, X_cp_std_np])
             R_cp_pred = reg_ridge.predict(reg_scaler.transform(F_cp)).astype(np.float32)
             R_cptac_pred_folds.append(R_cp_pred)
 
