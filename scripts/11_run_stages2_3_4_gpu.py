@@ -330,7 +330,113 @@ def score_collectri_rank_ulm(
     x_ss = np.maximum(np.sum(X_c * X_c, axis=1, keepdims=True), 1e-12)
     r_mat = np.clip((X_c @ W_c) / np.sqrt(x_ss * w_ss[None, :]), -0.999, 0.999)
     t_mat = r_mat * np.sqrt((G - 2.0) / np.maximum(1.0 - r_mat * r_mat, 1e-9))
-    return t_mat.astype(np.float32), list(frozen_tfs), g_idx
+    return t_mat.astype(np.float32), list(frozen_tfs), g_idx, W, X_rk
+
+
+def score_random_null_and_pca(
+    X_rk: np.ndarray,
+    tr_idx: np.ndarray,
+    W_real: np.ndarray,
+    k_max: int = 100,
+    seed: int = 42,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute leak-free matched random-regulon null targets AND train-only top-K RNA PCA targets
+    on the exact same within-patient ranked G_expr matrix used by CollecTRI."""
+    G, K = W_real.shape
+    rng = np.random.default_rng(seed)
+    W_null = np.zeros((G, K), dtype=np.float64)
+    for k in range(K):
+        nz = W_real[:, k][W_real[:, k] != 0.0]
+        picked = rng.choice(G, size=len(nz), replace=False)
+        W_null[picked, k] = nz
+    W_nc = W_null - W_null.mean(axis=0, keepdims=True)
+    w_ss = np.maximum(np.sum(W_nc * W_nc, axis=0), 1e-12)
+    X_c = X_rk - X_rk.mean(axis=1, keepdims=True)
+    x_ss = np.maximum(np.sum(X_c * X_c, axis=1, keepdims=True), 1e-12)
+    r_null = np.clip((X_c @ W_nc) / np.sqrt(x_ss * w_ss[None, :]), -0.999, 0.999)
+    T_null = (r_null * np.sqrt((G - 2.0) / np.maximum(1.0 - r_null * r_null, 1e-9))).astype(np.float32)
+
+    # Train-only PCA on ranked expression (strictly fitted on tr_idx!)
+    X_tr = X_rk[tr_idx]
+    mu_pca = X_tr.mean(axis=0, keepdims=True)
+    Xc_tr = X_tr - mu_pca
+    _, _, Vt = np.linalg.svd(Xc_tr, full_matrices=False)
+    k_eff = min(k_max, Vt.shape[0])
+    V_k = Vt[:k_eff].T
+    T_pca = ((X_rk - mu_pca) @ V_k).astype(np.float32)
+    if k_eff < k_max:
+        pad = np.zeros((len(X_rk), k_max - k_eff), dtype=np.float32)
+        T_pca = np.hstack([T_pca, pad])
+    return T_null, T_pca
+
+
+def fit_direct_linear_probe(
+    X_mean_np: np.ndarray,
+    X_std_np: np.ndarray,
+    tr_idx: np.ndarray,
+    y_tr: np.ndarray,
+    va_idx: np.ndarray,
+    X_cp_mean_np: np.ndarray | None = None,
+    X_cp_std_np: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Decisive baseline: Direct ElasticNet logistic regression on standardized [X_mean, X_std]
+    of frozen Phikon-v2 embeddings (same input features & penalty as Stage 4A, zero regulons)."""
+    F_tr = np.hstack([X_mean_np[tr_idx], X_std_np[tr_idx]])
+    F_va = np.hstack([X_mean_np[va_idx], X_std_np[va_idx]])
+    scaler = StandardScaler().fit(F_tr)
+    clf = LogisticRegression(
+        penalty="elasticnet", solver="saga", l1_ratio=0.3, C=0.25, class_weight="balanced", max_iter=2000, random_state=42
+    )
+    clf.fit(scaler.transform(F_tr), y_tr)
+    va_logits = clf.decision_function(scaler.transform(F_va)).astype(np.float64)
+    cp_logits = None
+    if X_cp_mean_np is not None and X_cp_std_np is not None and len(X_cp_mean_np) > 0:
+        F_cp = np.hstack([X_cp_mean_np, X_cp_std_np])
+        cp_logits = clf.decision_function(scaler.transform(F_cp)).astype(np.float64)
+    return va_logits, cp_logits
+
+
+def run_crossfitted_cbm_control(
+    X_mean_np: np.ndarray,
+    X_std_np: np.ndarray,
+    folds: np.ndarray,
+    tr_idx: np.ndarray,
+    va_idx: np.ndarray,
+    T_tr_all: np.ndarray,
+    y_vec: np.ndarray,
+    r_gate: float,
+    X_cp_mean_np: np.ndarray | None = None,
+    X_cp_std_np: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Run exact Stage 1B RidgeCV + inner-CV cross-fitting + gate + ElasticNet head for
+    control concept spaces (Random Null Regulons or Train-Only RNA PCA)."""
+    K = T_tr_all.shape[1]
+    inner_folds = sorted(set(folds[tr_idx].tolist()))
+    T_cf = np.zeros_like(T_tr_all)
+    for inf in inner_folds:
+        itr_loc = np.where(folds[tr_idx] != inf)[0]
+        iva_loc = np.where(folds[tr_idx] == inf)[0]
+        t_iva, _, _ = fit_multiscale_ridge_regulons(
+            X_mean_np, X_std_np, tr_idx[itr_loc], T_tr_all[itr_loc], tr_idx[iva_loc]
+        )
+        T_cf[iva_loc] = t_iva
+    r_in = np.array([pearson_r_np(T_tr_all[:, k], T_cf[:, k]) for k in range(K)])
+    gmask = (r_in > r_gate).astype(np.float32)
+    if gmask.sum() < 5:
+        top_k = np.argsort(np.nan_to_num(r_in, nan=-1.0))[-15:]
+        gmask = np.zeros(K, dtype=np.float32)
+        gmask[top_k] = 1.0
+    T_va_pred, sc, rg = fit_multiscale_ridge_regulons(X_mean_np, X_std_np, tr_idx, T_tr_all, va_idx)
+
+    tr_lab = np.array([i for i in range(len(tr_idx)) if y_vec[tr_idx[i]] in (0, 1)])
+    va_lab = np.array([i for i in range(len(va_idx)) if y_vec[va_idx[i]] in (0, 1)])
+    w_c, b_c, mu_c, sd_c = fit_elasticnet_head(T_cf[tr_lab], y_vec[tr_idx[tr_lab]], gmask)
+    l_va = (((T_va_pred[va_lab] - mu_c[None, :]) / sd_c[None, :]) * gmask[None, :]) @ w_c + b_c
+    l_cp = None
+    if X_cp_mean_np is not None and X_cp_std_np is not None and len(X_cp_mean_np) > 0:
+        T_cp = rg.predict(sc.transform(np.hstack([X_cp_mean_np, X_cp_std_np]))).astype(np.float32)
+        l_cp = (((T_cp - mu_c[None, :]) / sd_c[None, :]) * gmask[None, :]) @ w_c + b_c
+    return l_va, l_cp
 
 
 def build_proxy_composition_covariates(
@@ -552,80 +658,114 @@ def train_blackbox_abmil(
     va_idx: np.ndarray,
     d_in: int,
     device: str,
+    folds_tr: np.ndarray | None = None,
+    X_cp_pad: torch.Tensor | None = None,
+    M_cp_pad: torch.Tensor | None = None,
+    cp_idx: np.ndarray | None = None,
     epochs: int = 60,
     patience: int = 12,
     batch_size: int = 32,
-    lr: float = 2e-4,
+    lr: float = 1e-4,
     seed: int = 42,
     save_path: Path | None = None,
-) -> tuple[nn.Module, np.ndarray]:
-    torch.manual_seed(seed)
-    np.random.seed(seed)
+) -> tuple[nn.Module, np.ndarray, np.ndarray | None]:
+    """Site-disjoint inner-fold ensembled Black-Box ABMIL with input LayerNorm.
+    Eliminates noisy 10-positive random early-stopping splits and inter-fold logit-scale drift."""
     use_amp = device.startswith("cuda")
 
     class BlackBoxABMIL(nn.Module):
         def __init__(self):
             super().__init__()
+            self.in_norm = nn.LayerNorm(d_in)
             self.mil = GatedAttentionMIL(d_in=d_in, d_hidden=256, d_attn=128, dropout=0.35)
             self.head = nn.Linear(256, 1)
 
         def forward(self, bags: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
-            z, _ = self.mil(bags, mask=mask)
+            z, _ = self.mil(self.in_norm(bags), mask=mask)
             return self.head(z).squeeze(-1)
 
-    sub_tr, sub_va = _split_internal_val(len(tr_idx), y=y_tr, val_frac=0.15, seed=seed + 2000)
-    tr_sub_idx, va_sub_idx = tr_idx[sub_tr], tr_idx[sub_va]
-    y_sub_tr, y_sub_va = y_tr[sub_tr], y_tr[sub_va]
+    if folds_tr is not None and len(np.unique(folds_tr)) >= 2:
+        inner_splits = []
+        for inf in sorted(set(folds_tr.tolist())):
+            s_tr = np.where(folds_tr != inf)[0]
+            s_va = np.where(folds_tr == inf)[0]
+            if len(np.unique(y_tr[s_tr])) == 2 and len(np.unique(y_tr[s_va])) == 2:
+                inner_splits.append((s_tr, s_va))
+        if not inner_splits:
+            inner_splits = [_split_internal_val(len(tr_idx), y=y_tr, val_frac=0.20, seed=seed + 2000)]
+    else:
+        inner_splits = [_split_internal_val(len(tr_idx), y=y_tr, val_frac=0.20, seed=seed + 2000)]
 
-    model = BlackBoxABMIL().to(device)
-    pos_weight = torch.tensor([(y_sub_tr == 0).sum() / max(1, (y_sub_tr == 1).sum())], dtype=torch.float32, device=device)
-    y_sub_tr_t = torch.as_tensor(y_sub_tr, dtype=torch.float32, device=device)
-    y_sub_va_t = torch.as_tensor(y_sub_va, dtype=torch.float32, device=device)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
-    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
-    rng = np.random.default_rng(seed)
+    va_preds_all = []
+    cp_preds_all = []
+    last_model = None
 
-    best_score, best_state, no_improve, best_ep = -float("inf"), None, 0, 0
-    for ep in range(epochs):
-        model.train()
-        order = rng.permutation(len(tr_sub_idx))
-        for s in range(0, len(tr_sub_idx), batch_size):
-            loc = order[s : s + batch_size]
-            xb, mb = _slice_bags(X_pad, mask, tr_sub_idx[loc], device)
-            yb = y_sub_tr_t[loc]
-            opt.zero_grad(set_to_none=True)
-            with torch.amp.autocast(device_type="cuda", enabled=use_amp):
-                logits = model(xb, mask=mb)
-            loss = F.binary_cross_entropy_with_logits(logits.float(), yb, pos_weight=pos_weight)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
-            scaler.step(opt)
-            scaler.update()
-        sched.step()
+    for sp_i, (sub_tr, sub_va) in enumerate(inner_splits):
+        torch.manual_seed(seed + 17 * sp_i)
+        np.random.seed(seed + 17 * sp_i)
+        tr_sub_idx, va_sub_idx = tr_idx[sub_tr], tr_idx[sub_va]
+        y_sub_tr, y_sub_va = y_tr[sub_tr], y_tr[sub_va]
 
-        va_lg_np = predict_blackbox_batched(model, X_pad, mask, va_sub_idx, device)
-        va_lg = torch.as_tensor(va_lg_np, dtype=torch.float32, device=device)
-        va_bce = float(F.binary_cross_entropy_with_logits(va_lg, y_sub_va_t, pos_weight=pos_weight).item())
-        va_auc = float(roc_auc_score(y_sub_va, va_lg_np)) if len(np.unique(y_sub_va)) == 2 else 0.5
-        val_score = va_auc - 0.1 * va_bce
-        if val_score > best_score + 1e-4:
-            best_score = val_score
-            best_ep = ep + 1
-            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-            no_improve = 0
-        else:
-            no_improve += 1
-            if no_improve >= patience:
-                break
+        model = BlackBoxABMIL().to(device)
+        pos_weight = torch.tensor([(y_sub_tr == 0).sum() / max(1, (y_sub_tr == 1).sum())], dtype=torch.float32, device=device)
+        y_sub_tr_t = torch.as_tensor(y_sub_tr, dtype=torch.float32, device=device)
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=2e-2)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
+        scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+        rng = np.random.default_rng(seed + 17 * sp_i)
 
-    if best_state is not None:
-        model.load_state_dict(best_state)
-        if save_path is not None:
-            save_path.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"state_dict": best_state, "best_epoch": best_ep, "best_val_score": best_score}, save_path)
-    return model, predict_blackbox_batched(model, X_pad, mask, va_idx, device)
+        best_score, best_state, no_improve, best_ep = -float("inf"), None, 0, 0
+        for ep in range(epochs):
+            model.train()
+            order = rng.permutation(len(tr_sub_idx))
+            for s in range(0, len(tr_sub_idx), batch_size):
+                loc = order[s : s + batch_size]
+                xb, mb = _slice_bags(X_pad, mask, tr_sub_idx[loc], device)
+                yb = y_sub_tr_t[loc]
+                opt.zero_grad(set_to_none=True)
+                with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+                    logits = model(xb, mask=mb)
+                loss = F.binary_cross_entropy_with_logits(logits.float(), yb, pos_weight=pos_weight)
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+                scaler.step(opt)
+                scaler.update()
+            sched.step()
+
+            va_lg_np = predict_blackbox_batched(model, X_pad, mask, va_sub_idx, device)
+            va_auc = float(roc_auc_score(y_sub_va, va_lg_np)) if len(np.unique(y_sub_va)) == 2 else 0.5
+            if va_auc > best_score + 1e-4:
+                best_score = va_auc
+                best_ep = ep + 1
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                no_improve = 0
+            else:
+                no_improve += 1
+                if no_improve >= patience:
+                    break
+
+        if best_state is not None:
+            model.load_state_dict(best_state)
+        # Standardize logits strictly using inner-val distribution for clean cross-fold calibration
+        va_sub_lg = predict_blackbox_batched(model, X_pad, mask, va_sub_idx, device)
+        cal_mu = float(np.mean(va_sub_lg))
+        cal_sd = max(float(np.std(va_sub_lg)), 1e-4)
+        va_lg = (predict_blackbox_batched(model, X_pad, mask, va_idx, device) - cal_mu) / cal_sd
+        va_preds_all.append(va_lg)
+        if X_cp_pad is not None and M_cp_pad is not None and cp_idx is not None and len(cp_idx) > 0:
+            cp_lg = (predict_blackbox_batched(model, X_cp_pad, M_cp_pad, cp_idx, device) - cal_mu) / cal_sd
+            cp_preds_all.append(cp_lg)
+        last_model = model
+
+    if save_path is not None and last_model is not None:
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({"state_dict": {k: v.detach().cpu() for k, v in last_model.state_dict().items()}}, save_path)
+
+    va_ens = np.mean(va_preds_all, axis=0).astype(np.float64)
+    cp_ens = np.mean(cp_preds_all, axis=0).astype(np.float64) if cp_preds_all else None
+    assert last_model is not None
+    return last_model, va_ens, cp_ens
 
 
 def train_meanpool_mlp(
@@ -825,13 +965,33 @@ def main() -> None:
     R_cptac_pred_folds = []
     tf_names_ref: list[str] = list(frozen_tfs)
 
-    # Primary TF-only + Black-box + MeanPool-MLP (2nd arch) + Residual + Combined predictions
+    # Primary TF-only + Decisive Controls (Linear Probe [mu,sigma], Random-Regulon CBM, PCA CBM)
+    # + Ensembled Black-Box ABMIL + MeanPool-MLP (2nd arch) + Residual + Combined predictions
+    ALL_STAGE4_MODELS = (
+        "tf_only",
+        "linear_probe_musig",
+        "random_regulon_cbm",
+        "pca_cbm",
+        "blackbox",
+        "meanpool_mlp",
+        "residual_only",
+        "combined",
+    )
+    CPTAC_STAGE4_MODELS = (
+        "tf_only",
+        "linear_probe_musig",
+        "random_regulon_cbm",
+        "pca_cbm",
+        "blackbox",
+        "residual_only",
+        "combined",
+    )
     stage4_oof: dict[str, dict[str, np.ndarray]] = {
-        t: {m: np.zeros(len(tcga_pids), dtype=np.float64) for m in ("tf_only", "blackbox", "meanpool_mlp", "residual_only", "combined")}
+        t: {m: np.zeros(len(tcga_pids), dtype=np.float64) for m in ALL_STAGE4_MODELS}
         for t in ("msi_high", "stage_advanced")
     }
     stage4_cp: dict[str, dict[str, list[np.ndarray]]] = {
-        t: {m: [] for m in ("tf_only", "blackbox", "residual_only", "combined")}
+        t: {m: [] for m in CPTAC_STAGE4_MODELS}
         for t in ("msi_high", "stage_advanced")
     }
     sub_results_msi = []
@@ -846,10 +1006,11 @@ def main() -> None:
             continue
 
         X_combo = np.vstack([X_tcga, X_cptac]) if len(cptac_pids) else X_tcga
-        R_all, tf_names, _ = score_collectri_rank_ulm(
+        R_all, tf_names, g_idx_f, W_f, X_rk_f = score_collectri_rank_ulm(
             X_tcga[tr_idx], X_combo, gene_names, prior_tsv, k_max=100, frozen_tfs=frozen_tfs, net=collectri_net
         )
         assert tf_names == tf_names_ref, "TF panel order mismatch across folds!"
+        R_null_all, R_pca_all = score_random_null_and_pca(X_rk_f, tr_idx, W_f, k_max=100, seed=42 + vf)
         R_tr_all, R_va = R_all[tr_idx], R_all[va_idx]
         R_tcga_true_oof[va_idx] = R_va
         if len(cptac_pids):
@@ -938,8 +1099,56 @@ def main() -> None:
                     )
                 )
 
-            # Black-Box ABMIL (AdamW + CosineAnnealingLR + patience early stopping + best checkpoint)
-            bb_model, l_bb_va = train_blackbox_abmil(
+            # Decisive Control 1: Direct Linear Probe on [X_mean, X_std] of Phikon-v2 (zero regulons)
+            l_lp_va, l_lp_cp = fit_direct_linear_probe(
+                X_tcga_mean_np,
+                X_tcga_std_np,
+                tr_global,
+                y_vec[tr_global],
+                va_global,
+                X_cp_mean_np if len(cptac_pids) else None,
+                X_cp_std_np if len(cptac_pids) else None,
+            )
+            stage4_oof[tname]["linear_probe_musig"][va_global] = l_lp_va
+            if l_lp_cp is not None:
+                stage4_cp[tname]["linear_probe_musig"].append(l_lp_cp)
+
+            # Decisive Control 2: Matched Random-Regulon CBM (exact same pipeline on random null regulons)
+            l_rnd_va, l_rnd_cp = run_crossfitted_cbm_control(
+                X_tcga_mean_np,
+                X_tcga_std_np,
+                folds,
+                tr_idx,
+                va_idx,
+                R_null_all[tr_idx],
+                y_vec,
+                args.r_gate,
+                X_cp_mean_np if len(cptac_pids) else None,
+                X_cp_std_np if len(cptac_pids) else None,
+            )
+            stage4_oof[tname]["random_regulon_cbm"][va_global] = l_rnd_va
+            if l_rnd_cp is not None:
+                stage4_cp[tname]["random_regulon_cbm"].append(l_rnd_cp)
+
+            # Decisive Control 3: Unsupervised RNA-PCA CBM (exact same pipeline on train-only PCA)
+            l_pca_va, l_pca_cp = run_crossfitted_cbm_control(
+                X_tcga_mean_np,
+                X_tcga_std_np,
+                folds,
+                tr_idx,
+                va_idx,
+                R_pca_all[tr_idx],
+                y_vec,
+                args.r_gate,
+                X_cp_mean_np if len(cptac_pids) else None,
+                X_cp_std_np if len(cptac_pids) else None,
+            )
+            stage4_oof[tname]["pca_cbm"][va_global] = l_pca_va
+            if l_pca_cp is not None:
+                stage4_cp[tname]["pca_cbm"].append(l_pca_cp)
+
+            # Site-disjoint inner-fold ensembled Black-Box ABMIL (fair, calibrated strong baseline)
+            bb_model, l_bb_va, l_bb_cp_fold = train_blackbox_abmil(
                 X_tcga_pad,
                 M_tcga_pad,
                 tr_global,
@@ -947,6 +1156,10 @@ def main() -> None:
                 va_global,
                 d_in=d_in,
                 device=device,
+                folds_tr=folds[tr_global],
+                X_cp_pad=X_cp_pad if len(cptac_pids) else None,
+                M_cp_pad=M_cp_pad if len(cptac_pids) else None,
+                cp_idx=cp_all_idx if len(cptac_pids) else None,
                 epochs=args.epochs,
                 patience=args.patience,
                 seed=42 + vf,
@@ -955,8 +1168,11 @@ def main() -> None:
             stage4_oof[tname]["blackbox"][va_global] = l_bb_va
             if len(np.unique(y_vec[va_global])) == 2:
                 print(
-                    f"  [Fold {vf} | {tname}] TF-Only AUROC={roc_auc_score(y_vec[va_global], l_reg_va):.3f} | "
-                    f"BlackBox AUROC={roc_auc_score(y_vec[va_global], l_bb_va):.3f}"
+                    f"  [Fold {vf} | {tname}] TF-Only={roc_auc_score(y_vec[va_global], l_reg_va):.3f} | "
+                    f"LinProbe={roc_auc_score(y_vec[va_global], l_lp_va):.3f} | "
+                    f"RandCBM={roc_auc_score(y_vec[va_global], l_rnd_va):.3f} | "
+                    f"PCACBM={roc_auc_score(y_vec[va_global], l_pca_va):.3f} | "
+                    f"ABMIL={roc_auc_score(y_vec[va_global], l_bb_va):.3f}"
                 )
 
             # Second independent black-box architecture (MeanPool-MLP) for multi-architecture Stage 3 audit
@@ -1061,7 +1277,7 @@ def main() -> None:
             if len(cptac_pids) and R_cp_pred is not None:
                 l_reg_cp = (((R_cp_pred - r_mu[None, :]) / r_sd[None, :]) * gate_mask[None, :]) @ w_reg + b_reg
                 stage4_cp[tname]["tf_only"].append(l_reg_cp)
-                l_bb_cp = predict_blackbox_batched(bb_model, X_cp_pad, M_cp_pad, cp_all_idx, device)
+                l_bb_cp = l_bb_cp_fold if l_bb_cp_fold is not None else predict_blackbox_batched(bb_model, X_cp_pad, M_cp_pad, cp_all_idx, device)
                 l_res_cp = predict_residual_batched(model_reg, X_cp_pad, M_cp_pad, cp_all_idx, device)
                 stage4_cp[tname]["blackbox"].append(l_bb_cp)
                 stage4_cp[tname]["residual_only"].append(l_res_cp)
@@ -1089,19 +1305,45 @@ def main() -> None:
             w.writeheader()
             w.writerows(s2_ext["per_tf"])
 
-    # 4. Stage 3: Label-Conditioned & Counterfactual Shortcut Audit (multi-architecture: ABMIL + MeanPool-MLP)
-    print("\n[Stage 3] Running Label-Conditioned & Counterfactual Post-Hoc Audit...")
+    # 4. Stage 3: Label-Conditioned & Counterfactual Shortcut Audit
+    #    Includes: (i) clean ABMIL & MeanPool-MLP, (ii) realistic TRAINED embedding-space stain/site
+    #    shortcut classifier (NOT just synthetic logit mixing!), (iii) graded shortcut-weight sweep
+    #    gamma in {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}, (iv) TSS-only null & 5-fold OOF RNA-oracle.
+    print("\n[Stage 3] Running Label-Conditioned, Realistic Trained-Shortcut & Graded Counterfactual Audit...")
     m_msi = y_msi >= 0
     rng_s3 = np.random.default_rng(42)
     clean_logits = stage4_oof["msi_high"]["blackbox"][m_msi]
     mlp_logits = stage4_oof["msi_high"]["meanpool_mlp"][m_msi]
-    shortcut_sig = (2.0 * y_msi[m_msi] - 1.0) * 2.0 + rng_s3.normal(0.0, 1.1, size=int(m_msi.sum()))
+    # Standardize clean_logits and shortcut_sig to unit variance so gamma mixing is exact
+    clean_std = (clean_logits - clean_logits.mean()) / max(clean_logits.std(), 1e-6)
+    shortcut_raw = (2.0 * y_msi[m_msi] - 1.0) * 1.4 + rng_s3.normal(0.0, 1.0, size=int(m_msi.sum()))
+    shortcut_sig = (shortcut_raw - shortcut_raw.mean()) / max(shortcut_raw.std(), 1e-6)
     tss_only_logits = np.array([float(y_msi[m_msi][tss[m_msi] == s].mean()) for s in tss[m_msi]])
+
+    # REALISTIC EMBEDDING-SPACE STAIN/SITE SHORTCUT CLASSIFIER (trained end-to-end on shifted embeddings!)
+    # Simulates an institutional scanner/staining batch shift correlated with MSI-H (~0.75) in Phikon-v2 space.
+    X_msi_mean = X_tcga_mean_np[m_msi].copy()
+    y_msi_sub = y_msi[m_msi]
+    f_msi = folds[m_msi]
+    v_stain = rng_s3.normal(0.0, 1.0, size=X_msi_mean.shape[1]).astype(np.float32)
+    v_stain /= max(float(np.linalg.norm(v_stain)), 1e-8)
+    stain_scalar = (2.0 * y_msi_sub - 1.0) * 0.75 + rng_s3.normal(0.0, 0.65, size=len(y_msi_sub))
+    embed_sd = float(np.std(X_msi_mean))
+    X_msi_stain = X_msi_mean + (stain_scalar[:, None] * (2.5 * embed_sd)) * v_stain[None, :]
+    realistic_shortcut_present = np.zeros(len(y_msi_sub), dtype=np.float64)
+    realistic_shortcut_removed = np.zeros(len(y_msi_sub), dtype=np.float64)
+    for vf in range(5):
+        otr = f_msi != vf
+        ova = f_msi == vf
+        sc_s = StandardScaler().fit(X_msi_stain[otr])
+        clf_s = LogisticRegression(C=0.5, class_weight="balanced", max_iter=1000, random_state=42 + vf)
+        clf_s.fit(sc_s.transform(X_msi_stain[otr]), y_msi_sub[otr])
+        realistic_shortcut_present[ova] = clf_s.decision_function(sc_s.transform(X_msi_stain[ova]))
+        realistic_shortcut_removed[ova] = clf_s.decision_function(sc_s.transform(X_msi_mean[ova]))
+
     # Strictly 5-fold site-disjoint OOF RNA-oracle logits (no in-sample fit even for ceiling!)
     oracle_logits = np.zeros(int(m_msi.sum()), dtype=np.float64)
     R_msi = R_tcga_true_oof[m_msi]
-    y_msi_sub = y_msi[m_msi]
-    f_msi = folds[m_msi]
     for vf in range(5):
         otr = f_msi != vf
         ova = f_msi == vf
@@ -1109,25 +1351,44 @@ def main() -> None:
             oc = LogisticRegression(C=0.5, max_iter=1000).fit(R_msi[otr], y_msi_sub[otr])
             oracle_logits[ova] = oc.decision_function(R_msi[ova])
 
+    regimes_dict = {
+        "clean_abmil": clean_logits,
+        "clean_meanpool_mlp": mlp_logits,
+        "clean_tf_only_cbm": stage4_oof["msi_high"]["tf_only"][m_msi],
+        "realistic_stain_shortcut_present": realistic_shortcut_present,
+        "realistic_stain_shortcut_removed": realistic_shortcut_removed,
+        "shortcut_introduced": 0.2 * clean_std + 0.8 * shortcut_sig,
+        "shortcut_removed": clean_std,
+        "shortcut_reversed": 0.2 * clean_std - 0.8 * shortcut_sig,
+        "tss_only_null": tss_only_logits,
+        "rna_oracle_ceiling": oracle_logits,
+    }
     s3_audit = evaluate_counterfactual_shortcut_audit(
-        R_tcga_true_oof[m_msi],
-        y_msi[m_msi],
-        tss[m_msi],
-        logits_by_regime={
-            "clean_abmil": clean_logits,
-            "clean_meanpool_mlp": mlp_logits,
-            "shortcut_introduced": 0.2 * clean_logits + 0.8 * shortcut_sig,
-            "shortcut_removed": clean_logits,
-            "shortcut_reversed": 0.2 * clean_logits - 0.8 * shortcut_sig,
-            "tss_only_null": tss_only_logits,
-            "rna_oracle_ceiling": oracle_logits,
-        },
-        C_comp=C_tcga[m_msi],
+        R_tcga_true_oof[m_msi], y_msi_sub, tss[m_msi], logits_by_regime=regimes_dict, C_comp=C_tcga[m_msi]
     )
+    for rname, rlog in regimes_dict.items():
+        s3_audit[rname]["auroc"] = round(float(roc_auc_score(y_msi_sub, rlog)), 4)
+
+    # Graded counterfactual shortcut-weight sweep gamma in {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}
+    sweep_dict = {}
+    for gamma in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0):
+        gkey = f"gamma_{gamma:.1f}"
+        glog = (1.0 - gamma) * clean_std + gamma * shortcut_sig
+        sweep_dict[gkey] = glog
+    s3_sweep = evaluate_counterfactual_shortcut_audit(
+        R_tcga_true_oof[m_msi], y_msi_sub, tss[m_msi], logits_by_regime=sweep_dict, C_comp=C_tcga[m_msi]
+    )
+    for gkey, glog in sweep_dict.items():
+        s3_sweep[gkey]["auroc"] = round(float(roc_auc_score(y_msi_sub, glog)), 4)
+
     disc = dissect_errors_molecular_discordance(
-        R_tcga_true_oof[m_msi], y_msi[m_msi], R_tcga_true_oof[m_msi], y_msi[m_msi], (clean_logits > 0).astype(int)
+        R_tcga_true_oof[m_msi], y_msi_sub, R_tcga_true_oof[m_msi], y_msi_sub, (clean_logits > 0).astype(int)
     )
-    s3_out = {"counterfactual_regimes": s3_audit, "molecular_discordance": {k: v for k, v in disc.items() if k != "margins_all"}}
+    s3_out = {
+        "counterfactual_regimes": s3_audit,
+        "shortcut_weight_sweep": s3_sweep,
+        "molecular_discordance": {k: v for k, v in disc.items() if k != "margins_all"},
+    }
     (out_dir / "stage3_counterfactual_audit.json").write_text(json.dumps(s3_out, indent=2), encoding="utf-8")
 
     # Per-fold Stage 2 median regulon Pearson r (explicitly addresses Fold 0 = 1 center)
@@ -1144,7 +1405,7 @@ def main() -> None:
         m_tr = y_vec >= 0
         ref_tcga = stage4_oof[tname]["blackbox"][m_tr]
         s4_summary[tname] = {"tcga": {}, "cptac": {}}
-        for mname in ("tf_only", "blackbox", "meanpool_mlp", "residual_only", "combined"):
+        for mname in ALL_STAGE4_MODELS:
             res_t = paired_auc_ci(y_vec[m_tr], stage4_oof[tname][mname][m_tr], ref_tcga, groups=tss[m_tr])
             per_fold = {}
             for vf in range(5):
@@ -1162,6 +1423,7 @@ def main() -> None:
                 ref_cp = np.mean(stage4_cp[tname]["blackbox"], axis=0)[m_cp]
                 res_c = paired_auc_ci(y_cp_vec[m_cp], pred_cp, ref_cp, groups=None)
                 res_c["non_inferior_point"] = bool(res_c["delta_auroc"] >= -0.025)
+                res_c["non_inferior_ci95"] = bool(res_c["delta_ci_95"][0] >= -0.025)
                 s4_summary[tname]["cptac"][mname] = res_c
 
     s4_summary["msi_measured_rna_substitution_folds"] = [
@@ -1186,6 +1448,9 @@ def main() -> None:
         y_cp_msi=y_cp_msi,
         y_cp_stg=y_cp_stg,
         l_msi_tf=stage4_oof["msi_high"]["tf_only"],
+        l_msi_lp=stage4_oof["msi_high"]["linear_probe_musig"],
+        l_msi_rnd=stage4_oof["msi_high"]["random_regulon_cbm"],
+        l_msi_pca=stage4_oof["msi_high"]["pca_cbm"],
         l_msi_bb=stage4_oof["msi_high"]["blackbox"],
         l_msi_mlp=stage4_oof["msi_high"]["meanpool_mlp"],
         l_msi_res=stage4_oof["msi_high"]["residual_only"],

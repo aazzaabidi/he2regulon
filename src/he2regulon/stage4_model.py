@@ -249,17 +249,26 @@ def measured_rna_concept_substitution(
     oracle_probs = 1.0 / (1.0 + np.exp(-np.clip(oracle_logits, -30.0, 30.0)))
     oracle_auroc = _auroc_np(y_true, oracle_probs)
 
-    # Per-patient attribution concordance between predicted and oracle attributions
+    # Per-patient concept concordance: BOTH weighted attribution AND unweighted concept correlation
+    # (unweighted correlation removes shared-weight w_k inflation!) + top-5 driver sign agreement
     A_pred = R_pred_n * w_eff[None, :]
     A_true = R_true_n * w_eff[None, :]
     active = gate_mask > 0.5
     pat_corrs = []
+    unw_corrs = []
+    top5_sign = []
     if active.sum() >= 3:
         for i in range(len(y_true)):
             ap, at = A_pred[i, active], A_true[i, active]
             denom = float(np.linalg.norm(ap - ap.mean()) * np.linalg.norm(at - at.mean()))
             if denom > 1e-12:
                 pat_corrs.append(float(np.dot(ap - ap.mean(), at - at.mean()) / denom))
+            rp, rt = R_pred_n[i, active], R_true_n[i, active]
+            denom_u = float(np.linalg.norm(rp - rp.mean()) * np.linalg.norm(rt - rt.mean()))
+            if denom_u > 1e-12:
+                unw_corrs.append(float(np.dot(rp - rp.mean(), rt - rt.mean()) / denom_u))
+            k5 = np.argsort(np.abs(ap))[-min(5, len(ap)):]
+            top5_sign.append(float(np.mean(np.sign(ap[k5]) == np.sign(at[k5]))))
 
     per_tf = []
     for k in np.where(active)[0]:
@@ -282,6 +291,8 @@ def measured_rna_concept_substitution(
         "oracle_full_sub_auroc": round(oracle_auroc, 4),
         "oracle_auroc_gap": round(oracle_auroc - base_auroc, 4),
         "median_patient_attr_corr": round(float(np.median(pat_corrs)), 4) if pat_corrs else None,
+        "median_patient_unweighted_corr": round(float(np.median(unw_corrs)), 4) if unw_corrs else None,
+        "median_top5_driver_sign_conc": round(float(np.median(top5_sign)), 4) if top5_sign else None,
         "per_tf_substitution": per_tf,
     }
 

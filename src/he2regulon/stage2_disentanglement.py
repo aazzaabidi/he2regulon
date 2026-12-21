@@ -255,33 +255,51 @@ def evaluate_composition_disentanglement(
         r2_null_r = r2_score_np(y, null_ridge_oof)
         r2_joint_r = r2_score_np(y, joint_ridge_oof)
         delta_r2_r = r2_joint_r - r2_null_r
+        delta_r2_r_clip = max(0.0, r2_joint_r) - max(0.0, r2_null_r)
         r2_res = r2_score_np(res_true_oof, res_pred_oof)
+        r_partial = pearson_r_np(res_true_oof, res_pred_oof)
 
-        delta_r2_g = (r2_score_np(y, joint_gbdt_oof) - r2_score_np(y, null_gbdt_oof)) if has_sklearn else float("nan")
+        if has_sklearn:
+            r2_null_g = r2_score_np(y, null_gbdt_oof)
+            r2_joint_g = r2_score_np(y, joint_gbdt_oof)
+            delta_r2_g = r2_joint_g - r2_null_g
+            delta_r2_g_clip = max(0.0, r2_joint_g) - max(0.0, r2_null_g)
+        else:
+            r2_null_g = r2_joint_g = delta_r2_g = delta_r2_g_clip = float("nan")
 
         # Site-stratified block-bootstrap (1,000 resamples)
         boot_r = np.empty(n_boot, dtype=np.float64)
         boot_dr2_r = np.empty(n_boot, dtype=np.float64)
+        boot_dr2_r_clip = np.empty(n_boot, dtype=np.float64)
         boot_dr2_g = np.empty(n_boot, dtype=np.float64) if has_sklearn else None
+        boot_dr2_g_clip = np.empty(n_boot, dtype=np.float64) if has_sklearn else None
         for b in range(n_boot):
             sampled_sites = rng.choice(tss_keys, size=len(tss_keys), replace=True)
             b_idx = np.concatenate([tss_to_idx[s] for s in sampled_sites])
             boot_r[b] = pearson_r_np(y[b_idx], yhat[b_idx])
-            boot_dr2_r[b] = r2_score_np(y[b_idx], joint_ridge_oof[b_idx]) - r2_score_np(y[b_idx], null_ridge_oof[b_idx])
-            if has_sklearn and boot_dr2_g is not None:
-                boot_dr2_g[b] = r2_score_np(y[b_idx], joint_gbdt_oof[b_idx]) - r2_score_np(y[b_idx], null_gbdt_oof[b_idx])
+            r2j_b = r2_score_np(y[b_idx], joint_ridge_oof[b_idx])
+            r2n_b = r2_score_np(y[b_idx], null_ridge_oof[b_idx])
+            boot_dr2_r[b] = r2j_b - r2n_b
+            boot_dr2_r_clip[b] = max(0.0, r2j_b) - max(0.0, r2n_b)
+            if has_sklearn and boot_dr2_g is not None and boot_dr2_g_clip is not None:
+                r2jg_b = r2_score_np(y[b_idx], joint_gbdt_oof[b_idx])
+                r2ng_b = r2_score_np(y[b_idx], null_gbdt_oof[b_idx])
+                boot_dr2_g[b] = r2jg_b - r2ng_b
+                boot_dr2_g_clip[b] = max(0.0, r2jg_b) - max(0.0, r2ng_b)
 
         r_ci_lo, r_ci_hi = float(np.percentile(boot_r, 2.5)), float(np.percentile(boot_r, 97.5))
         dr2_r_lo, dr2_r_hi = float(np.percentile(boot_dr2_r, 2.5)), float(np.percentile(boot_dr2_r, 97.5))
+        dr2_rc_lo, dr2_rc_hi = float(np.percentile(boot_dr2_r_clip, 2.5)), float(np.percentile(boot_dr2_r_clip, 97.5))
         pval_r = float((np.sum(boot_dr2_r <= 0.0) + 1.0) / (n_boot + 1.0))
         pvals_ridge[k] = pval_r
 
-        if has_sklearn and boot_dr2_g is not None:
+        if has_sklearn and boot_dr2_g is not None and boot_dr2_g_clip is not None:
             dr2_g_lo, dr2_g_hi = float(np.percentile(boot_dr2_g, 2.5)), float(np.percentile(boot_dr2_g, 97.5))
+            dr2_gc_lo, dr2_gc_hi = float(np.percentile(boot_dr2_g_clip, 2.5)), float(np.percentile(boot_dr2_g_clip, 97.5))
             pval_g = float((np.sum(boot_dr2_g <= 0.0) + 1.0) / (n_boot + 1.0))
             pvals_gbdt[k] = pval_g
         else:
-            dr2_g_lo = dr2_g_hi = pval_g = float("nan")
+            dr2_g_lo = dr2_g_hi = dr2_gc_lo = dr2_gc_hi = pval_g = float("nan")
 
         # Within-class correlations (MSI-H vs MSS separately)
         wc = {}
@@ -298,14 +316,21 @@ def evaluate_composition_disentanglement(
             "r_oof": round(r_oof, 4),
             "r_ci_lo": round(r_ci_lo, 4),
             "r_ci_hi": round(r_ci_hi, 4),
+            "r_partial": round(r_partial, 4),
             "passes_r_gate": bool(r_oof > r_gate and r_ci_lo > 0.0),
             "r2_comp_null_ridge": round(r2_null_r, 4),
             "r2_joint_ridge": round(r2_joint_r, 4),
             "delta_r2_ridge": round(delta_r2_r, 4),
+            "delta_r2_ridge_clipped": round(delta_r2_r_clip, 4),
             "delta_r2_ridge_ci": [round(dr2_r_lo, 4), round(dr2_r_hi, 4)],
+            "delta_r2_ridge_clipped_ci": [round(dr2_rc_lo, 4), round(dr2_rc_hi, 4)],
             "pval_ridge": round(pval_r, 5),
+            "r2_comp_null_gbdt": round(r2_null_g, 4) if not np.isnan(r2_null_g) else None,
+            "r2_joint_gbdt": round(r2_joint_g, 4) if not np.isnan(r2_joint_g) else None,
             "delta_r2_gbdt": round(delta_r2_g, 4) if not np.isnan(delta_r2_g) else None,
+            "delta_r2_gbdt_clipped": round(delta_r2_g_clip, 4) if not np.isnan(delta_r2_g_clip) else None,
             "delta_r2_gbdt_ci": [round(dr2_g_lo, 4), round(dr2_g_hi, 4)] if not np.isnan(dr2_g_lo) else None,
+            "delta_r2_gbdt_clipped_ci": [round(dr2_gc_lo, 4), round(dr2_gc_hi, 4)] if not np.isnan(dr2_gc_lo) else None,
             "pval_gbdt": round(pval_g, 5) if not np.isnan(pval_g) else None,
             "r2_res": round(r2_res, 4),
             "matched_n_pairs": mp["n_pairs"],

@@ -96,6 +96,19 @@ def intra_center_meta_signature(
     return np.tanh(num / np.maximum(den, 1e-12))
 
 
+def _bc_bootstrap_ci(est: float, boot_vals: np.ndarray, alpha: float = 0.05) -> list[float]:
+    """Fisher-z bias-corrected percentile bootstrap CI.
+    Corrects finite-sample correlation attenuation from resampling with replacement while
+    preserving exact bootstrap dispersion and bounding the CI strictly inside (-1, +1)."""
+    z_est = float(np.arctanh(np.clip(est, -0.999, 0.999)))
+    z_boot = np.arctanh(np.clip(boot_vals, -0.999, 0.999))
+    z_bias = float(np.median(z_boot) - z_est)
+    z_deb = z_boot - z_bias
+    lo = float(np.tanh(np.percentile(z_deb, 100.0 * alpha / 2.0)))
+    hi = float(np.tanh(np.percentile(z_deb, 100.0 * (1.0 - alpha / 2.0))))
+    return [round(lo, 4), round(hi, 4)]
+
+
 def compute_label_conditioned_alignment(
     R_audit: np.ndarray,
     y_true: np.ndarray,
@@ -103,13 +116,13 @@ def compute_label_conditioned_alignment(
     tss_codes: np.ndarray,
     delta_true_ref: np.ndarray,
     C_comp: np.ndarray | None = None,
-    n_boot: int = 500,
+    n_boot: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
     """Compute label-conditioned within-class regulon alignment:
         rho_cond,k^(y) = corr(r_{i,k}, s_i | y_i = y, site, c_i)
-    separately for y=1 (MSI-H) and y=0 (MSS), plus cosine/Pearson alignment of rho_cond^(y)
-    against the ground-truth biological signature delta_true_ref (with 95% bootstrap CIs)."""
+    separately for y=1 (MSI-H) and y=0 (MSS), plus Pearson alignment of rho_cond^(y)
+    against the ground-truth biological signature delta_true_ref (with bias-corrected 95% CIs)."""
     rng = np.random.default_rng(seed)
     out: dict[str, Any] = {}
 
@@ -143,7 +156,7 @@ def compute_label_conditioned_alignment(
         out[cls_name] = {
             "n": n_c,
             "alignment": round(align, 4),
-            "ci_95": [round(float(np.percentile(boot_vals, 2.5)), 4), round(float(np.percentile(boot_vals, 97.5)), 4)],
+            "ci_95": _bc_bootstrap_ci(align, boot_vals, alpha=0.05),
             "mean_abs_rho_cond": round(float(np.mean(np.abs(rho_vec))), 4),
             "per_tf_rho_cond": rho_vec,
         }
