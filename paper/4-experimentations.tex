@@ -3,10 +3,10 @@
 
 We organize our evaluation around four research questions (RQ1--RQ4, summarized in Table~\ref{tab:exp_overview}):
 \begin{itemize}
-    \item \emph{RQ1:} Do privileged CollecTRI regulon targets yield visual predictors that generalize across sites and to zero-shot CPTAC-2 beyond linear and nonlinear composition confounders?
-    \item \emph{RQ2:} Does label-conditioned, counterfactually calibrated auditing separate genuine biological learners from shortcut classifiers across architectures and dissect misclassification origins?
-    \item \emph{RQ3:} Does a cross-fitted linear TF-only CBM achieve non-inferior classification performance to black-box ABMIL on site-disjoint TCGA and zero-shot CPTAC-2?
-    \item \emph{RQ4:} Are the linear CBM's decisions genuinely governed by biological regulon concepts under Shapley variance decomposition, measured-RNA concept substitution, and bootstrap sign stability?
+    \item \emph{RQ1 (Primary):} Which privileged CollecTRI regulon targets are visually predictable from H\&E across unseen sites and zero-shot CPTAC-2 beyond linear and nonlinear composition confounders (evaluated via separate null/joint $R^2$, clipped $\Delta R^2_+$, and partial correlation $r_{\text{partial}}$)?
+    \item \emph{RQ2:} Does label-conditioned auditing with bias-corrected CIs separate genuine biological learners from graded and realistic trained stain-shortcut classifiers across architectures while dissecting misclassification origins?
+    \item \emph{RQ3:} Does a cross-fitted linear TF-only CBM achieve non-inferior classification performance to site-disjoint ensembled black-box ABMIL, and how does it compare against a direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, a random-regulon CBM, and an unsupervised RNA-PCA CBM?
+    \item \emph{RQ4:} To what extent are predictions governed by biological regulon semantics under Shapley logit variance decomposition (in the combined model), measured-RNA concept substitution (weighted and unweighted patient concordance), and bootstrap sign stability?
 \end{itemize}
 
 \begin{table}[pos=tb]
@@ -18,25 +18,25 @@ We organize our evaluation around four research questions (RQ1--RQ4, summarized 
 \toprule
 \textbf{Research Question} & \textbf{Evaluation Protocol} & \textbf{Models / Baselines Compared} & \textbf{Primary Metrics} \\
 \midrule
-\textbf{RQ1: Representation \& Confounding Control} (Stages~1--2) &
+\textbf{RQ1: Representation \& Confounding Control} (Stages~1--2, Primary) &
 5-fold site-disjoint, class-balanced CV (TCGA) and strict zero-shot OOD (CPTAC-2) &
 CollecTRI rank-ULM ($100$ TFs, $20$ modules) vs.\ 50-seed rank-ULM nulls, DoRothEA, unsigned Hallmarks, train-only PCA/NMF \& top-100 genes; Ridge + GBDT composition nulls &
-OOD shift ($|\Delta\mu|$, $\sigma$-ratio), per-fold \& pooled OOF $r$, $\Delta R^2_{\text{Ridge}}$, $\Delta R^2_{\text{GBDT}}$, within-class $r$ (MSI-H/MSS), matched-pair concordance, 95\% CIs, BH-FDR $q < 0.05$ \\
+OOD shift ($|\Delta\mu|$, $\sigma$-ratio), per-fold \& pooled OOF $r$, $R^2_{\text{null}}$, $R^2_{\text{joint}}$, clipped $\Delta R^2_+$, $r_{\text{partial}}$, within-class $r$, matched-pair concordance, 95\% CIs, BH-FDR $q < 0.05$ \\
 \addlinespace[0.3em]
 \textbf{RQ2: Post-Hoc Shortcut Auditing} (Stage~3) &
-5-fold site-disjoint TCGA OOF audit set ($n = 575$ MSI) with paired counterfactual regimes &
-Clean ABMIL \& MeanPool-MLP vs.\ TSS-only negative null, counterfactual bias (introduce/remove/reverse), and 5-fold OOF RNA-oracle ceiling &
-Global $\rho_{\text{audit}}$ (site-stratified permutation $p$), label-conditioned $\rho_{\text{cond}}^{+}$ / $\rho_{\text{cond}}^{-}$ (95\% CIs), counterfactual drift, molecular discordance margin $m_i$ \\
+5-fold site-disjoint TCGA OOF audit set ($n = 575$ MSI) with graded \& realistic shortcuts &
+Clean ABMIL, MeanPool-MLP \& TF-only CBM vs.\ TSS-only null, realistic trained stain-shortcut classifier (present/removed), graded $\gamma \in [0, 1]$ sweep, and OOF RNA-oracle &
+AUROC, global $\rho_{\text{audit}}$ (permutation $p$), label-conditioned $\rho_{\text{cond}}^{+}$ / $\rho_{\text{cond}}^{-}$ (Fisher-$z$ BC 95\% CIs), molecular discordance margin $m_i$ \\
 \addlinespace[0.3em]
-\textbf{RQ3: Linear TF-Only CBM \& Zero-Shot OOD} (Stage~4) &
+\textbf{RQ3: Linear TF-Only CBM \& Decisive Controls} (Stage~4) &
 5-fold site-disjoint CV (TCGA) and strict zero-shot visual OOD (CPTAC-2) &
-Primary cross-fitted TF-only ($\ell^{\text{reg}}$) vs.\ black-box ABMIL (non-inferiority margin $\Delta\text{AUROC} \ge -0.025$), MeanPool-MLP, Residual-only ($\ell^{\text{res}}$), and Combined ($\ell^{\text{reg}} + \ell^{\text{res}}$) &
+Primary TF-only CBM ($\ell^{\text{reg}}$) vs.\ ensembled black-box ABMIL ($\Delta\text{AUROC} \ge -0.025$), direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP, Residual-only, Combined &
 Pooled \& per-fold AUROC, AUPRC, paired 95\% CIs on $\Delta\text{AUROC}$ (1,000 site-block / patient bootstraps) \\
 \addlinespace[0.3em]
 \textbf{RQ4: Concept Fidelity \& Governance} (Stages~1 \& 4) &
 5-fold site-disjoint TCGA OOF paired H\&E + measured bulk RNA &
-Frozen H\&E linear head evaluated on predicted $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; TF vs.\ residual branch logit variance; 200-bootstrap driver sign stability &
-Shapley logit variance share (50\% governance threshold), measured-RNA substitution AUROC \& oracle gap, per-patient attribution $r$, $>90\%$ sign consistency \\
+Frozen H\&E linear head evaluated on predicted $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; combined-model TF vs.\ residual logit variance; 200-bootstrap driver stability &
+Shapley logit variance share (50\% governance threshold), per-fold substitution AUROC, weighted \& unweighted patient $r$, top-5 driver sign concordance, $>90\%$ sign stability \\
 \bottomrule
 \end{tabular}%
 }
