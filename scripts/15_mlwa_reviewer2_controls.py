@@ -390,8 +390,8 @@ def main() -> None:
         r_sig = [r["sig_beyond_comp_ridge"] for r in s2_rnd]
         g_sig = [r["sig_beyond_comp_gbdt"] for r in s2_rnd]
         both = [a and b for a, b in zip(r_sig, g_sig)]
-        ext_ci_pos = {r["tf"] for r in s2_ext_rnd["per_tf"] if r["r_ci_lo"] > 0}
-        both_and_ext = sum(1 for i, b in enumerate(both) if b and rnd_names[i] in ext_ci_pos)
+        ext_ci_pos = {r["tf"] for r in s2_ext_rnd["per_tf"] if r["r_ext_ci"][0] > 0.0}
+        both_and_ext = sum(1 for r in s2_rnd if r["sig_beyond_comp_ridge"] and r["sig_beyond_comp_gbdt"] and r["tf"] in ext_ci_pos)
         run_info = {
             "seed": seed,
             "median_r_oof": round(float(np.median([r["r_oof"] for r in s2_rnd])), 4),
