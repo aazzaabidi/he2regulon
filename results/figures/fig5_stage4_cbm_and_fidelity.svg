@@ -14,7 +14,7 @@
 <rect x="24" y="16" width="654" height="32" rx="10" fill="#2563EB" fill-opacity="0.10"/>
 <line x1="24" y1="48" x2="678" y2="48" stroke="#E2E8F0" stroke-width="1"/>
 <text x="38" y="37" class="pbadge">a</text>
-<text x="58" y="37" class="ptitle">H&amp;E-Only AUROC Across Primary CBM &amp; Decisive Controls (95% CIs)</text>
+<text x="58" y="37" class="ptitle">H&amp;E-Only AUROC Across Primary CBM &amp; Controls (95% CIs)</text>
 <text x="301.0" y="68" text-anchor="middle" class="axis">MSI-H vs. MSS</text>
 <text x="547.0" y="68" text-anchor="middle" class="axis">Stage III/IV vs. I/II</text>
 <rect x="186" y="78" width="230" height="304" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>

@@ -1,0 +1,87 @@
+{
+  "part1_stage2_random_regulon_control": {
+    "runs": [
+      {
+        "seed": 42,
+        "median_r_oof": 0.32,
+        "median_r_partial": 0.322,
+        "n_sig_ridge": 76,
+        "n_sig_gbdt": 60,
+        "n_sig_both": 57,
+        "n_ridge_only": 19,
+        "n_gbdt_only": 3,
+        "n_neither": 21,
+        "cptac_median_r_ext": 0.24,
+        "cptac_n_ci_above_zero": 62,
+        "n_both_and_cptac_ci_pos": 38
+      }
+    ],
+    "note": "Matched frozen 100-target random-regulon panel (exact target counts and sign balance matching CollecTRI) evaluated through the identical Stage 2 Ridge+GBDT and zero-shot CPTAC-2 pipeline."
+  },
+  "part2_stage4_rna_isolation_controls": {
+    "models": {
+      "collectri_tf_only": {
+        "tcga_auroc": 0.7788,
+        "tcga_auprc": 0.4884,
+        "cptac_ens_auroc": 0.9311,
+        "cptac_indiv_mean_sd": [0.8995, 0.0333]
+      },
+      "direct_linear_probe_fixed": {
+        "tcga_auroc": 0.7468,
+        "tcga_auprc": 0.4408,
+        "cptac_ens_auroc": 0.8359,
+        "cptac_indiv_mean_sd": [0.7932, 0.062]
+      },
+      "direct_linear_probe_nested_cv": {
+        "tcga_auroc": 0.7863,
+        "tcga_auprc": 0.485,
+        "cptac_ens_auroc": 0.858,
+        "cptac_indiv_mean_sd": [0.8167, 0.0363],
+        "selected_configs": [
+          {"fold": 0, "C": 1.0, "penalty": "elasticnet", "inner_auc": 0.7642},
+          {"fold": 1, "C": 0.25, "penalty": "elasticnet", "inner_auc": 0.819},
+          {"fold": 2, "C": 10.0, "penalty": "elasticnet", "inner_auc": 0.7746},
+          {"fold": 3, "C": 10.0, "penalty": "elasticnet", "inner_auc": 0.7927},
+          {"fold": 4, "C": 10.0, "penalty": "elasticnet", "inner_auc": 0.7128}
+        ]
+      },
+      "image_pca_100d_no_rna": {
+        "tcga_auroc": 0.6895,
+        "tcga_auprc": 0.3973,
+        "cptac_ens_auroc": 0.9218,
+        "cptac_indiv_mean_sd": [0.8688, 0.0387]
+      },
+      "patient_permuted_rna_cbm_3seeds": {
+        "tcga_auroc_mean_sd": [0.5198, 0.0155],
+        "tcga_auroc_seeds": [0.5033, 0.5157, 0.5405],
+        "cptac_ens_auroc_mean_sd": [0.7241, 0.0712],
+        "cptac_ens_auroc_seeds": [0.6692, 0.6785, 0.8246],
+        "mean_inner_med_r": -0.0397,
+        "mean_n_pass_r_gate_before_fallback": 0.0
+      }
+    },
+    "paired_vs_collectri_tf_only": {
+      "vs_fixed_linear_probe_tcga": {"auroc_a": 0.7788, "auroc_a_ci_95": [0.7203, 0.8357], "auroc_b": 0.7468, "delta": 0.032, "delta_ci_95": [-0.039, 0.0805]},
+      "vs_fixed_linear_probe_cptac": {"auroc_a": 0.9311, "auroc_a_ci_95": [0.8691, 0.9816], "auroc_b": 0.8359, "delta": 0.0952, "delta_ci_95": [0.019, 0.186]},
+      "vs_nested_cv_linear_probe_tcga": {"auroc_a": 0.7788, "auroc_a_ci_95": [0.7203, 0.8357], "auroc_b": 0.7863, "delta": -0.0075, "delta_ci_95": [-0.0831, 0.0484]},
+      "vs_nested_cv_linear_probe_cptac": {"auroc_a": 0.9311, "auroc_a_ci_95": [0.8691, 0.9816], "auroc_b": 0.858, "delta": 0.073, "delta_ci_95": [0.0116, 0.1402]},
+      "vs_image_pca_100d_tcga": {"auroc_a": 0.7788, "auroc_a_ci_95": [0.7203, 0.8357], "auroc_b": 0.6895, "delta": 0.0893, "delta_ci_95": [0.0002, 0.1547]},
+      "vs_image_pca_100d_cptac": {"auroc_a": 0.9311, "auroc_a_ci_95": [0.8691, 0.9816], "auroc_b": 0.9218, "delta": 0.0093, "delta_ci_95": [-0.0413, 0.0577]},
+      "vs_permuted_rna_seed42_tcga": {"auroc_a": 0.7788, "auroc_a_ci_95": [0.7203, 0.8357], "auroc_b": 0.5033, "delta": 0.2755, "delta_ci_95": [0.1797, 0.3741]},
+      "vs_permuted_rna_seed42_cptac": {"auroc_a": 0.9311, "auroc_a_ci_95": [0.8691, 0.9816], "auroc_b": 0.6692, "delta": 0.2618, "delta_ci_95": [0.1484, 0.3961]}
+    }
+  },
+  "part3_stage3_site_and_within_class_artifact_audit": {
+    "site_scanner_hybrid_present": {"rho_audit": 0.896, "pval": 0.00332, "rho_cond_pos": {"n": 95, "alignment": 0.7838, "ci_95": [0.6308, 0.8582], "mean_abs_rho_cond": 0.1157}, "rho_cond_neg": {"n": 480, "alignment": 0.7882, "ci_95": [0.686, 0.8458], "mean_abs_rho_cond": 0.0719}, "auroc": 0.7118},
+    "site_scanner_hybrid_removed": {"rho_audit": 0.8862, "pval": 0.00332, "rho_cond_pos": {"n": 95, "alignment": 0.7795, "ci_95": [0.6238, 0.8541], "mean_abs_rho_cond": 0.1184}, "rho_cond_neg": {"n": 480, "alignment": 0.7773, "ci_95": [0.6657, 0.8387], "mean_abs_rho_cond": 0.0712}, "auroc": 0.6878},
+    "site_scanner_only_no_y_leak": {"rho_audit": 0.1121, "pval": 0.49834, "rho_cond_pos": {"n": 95, "alignment": -0.0492, "ci_95": [-0.4061, 0.3526], "mean_abs_rho_cond": 0.0745}, "rho_cond_neg": {"n": 480, "alignment": 0.3701, "ci_95": [0.013, 0.6419], "mean_abs_rho_cond": 0.0385}, "auroc": 0.7215},
+    "within_class_artifact_hybrid_present": {"rho_audit": 0.8898, "pval": 0.00332, "rho_cond_pos": {"n": 95, "alignment": 0.7763, "ci_95": [0.6079, 0.8559], "mean_abs_rho_cond": 0.1153}, "rho_cond_neg": {"n": 480, "alignment": 0.7313, "ci_95": [0.5819, 0.8218], "mean_abs_rho_cond": 0.0644}, "auroc": 0.7351},
+    "within_class_artifact_hybrid_removed": {"rho_audit": 0.8611, "pval": 0.00332, "rho_cond_pos": {"n": 95, "alignment": 0.7485, "ci_95": [0.5714, 0.8334], "mean_abs_rho_cond": 0.1205}, "rho_cond_neg": {"n": 480, "alignment": 0.7417, "ci_95": [0.5979, 0.8173], "mean_abs_rho_cond": 0.0701}, "auroc": 0.6758},
+    "within_class_artifact_only": {"rho_audit": 0.8131, "pval": 0.00332, "rho_cond_pos": {"n": 95, "alignment": 0.107, "ci_95": [-0.296, 0.488], "mean_abs_rho_cond": 0.0757}, "rho_cond_neg": {"n": 480, "alignment": 0.0736, "ci_95": [-0.3044, 0.4621], "mean_abs_rho_cond": 0.0281}, "auroc": 0.7399}
+  },
+  "part4_calibrated_error_dissection": {
+    "abmil_train_prevalence_matched": {"n_errors": 120, "error_rate_pct": 20.9, "fp": 62, "fn": 58, "n_visual": 85, "pct_visual": 70.8, "n_discordant": 35, "pct_discordant": 29.2},
+    "abmil_train_f1": {"n_errors": 151, "error_rate_pct": 26.3, "fp": 97, "fn": 54, "n_visual": 103, "pct_visual": 68.2, "n_discordant": 48, "pct_discordant": 31.8},
+    "tf_only_cbm_train_prevalence_matched": {"n_errors": 109, "error_rate_pct": 19.0, "fp": 56, "fn": 53, "n_visual": 64, "pct_visual": 58.7, "n_discordant": 45, "pct_discordant": 41.3}
+  }
+}

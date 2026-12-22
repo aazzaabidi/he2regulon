@@ -25,12 +25,12 @@ OOD shift ($|\Delta\mu|$, $\sigma$-ratio), inter-regulon matrix $r$, OOF $r$, $R
 \addlinespace[0.3em]
 \textbf{RQ2: Post-Hoc Shortcut Auditing} (Stage~3) &
 5-fold site-disjoint TCGA OOF audit set ($n = 575$ MSI) with graded \& realistic shortcuts &
-Clean ABMIL, MeanPool-MLP \& TF-only CBM vs.\ matched-AUROC TSS-only null, trained stain-shortcut hybrid (present/removed), graded $\gamma \in [0, 1]$ sweep, and OOF RNA-oracle &
+Clean ABMIL, MeanPool-MLP \& TF-only CBM vs.\ in-sample oracle TSS-prevalence null, within-class-varying \& site-driven artifacts, trained stain hybrid, graded $\gamma \in [0, 1]$ sweep, and OOF RNA-oracle &
 AUROC, global $\rho_{\text{audit}}$ (permutation $p$), label-conditioned $\rho_{\text{cond}}^{+}$ / $\rho_{\text{cond}}^{-}$ (Fisher-$z$ BC 95\% CIs), error margin $m_i$ \\
 \addlinespace[0.3em]
-\textbf{RQ3: Linear TF-Only CBM \& Decisive Controls} (Stage~4) &
-5-fold site-disjoint CV (TCGA; full, excl.\ Fold~0, hospital macro) and zero-shot CPTAC-2 (ensemble \& per-fold) &
-Primary TF-only CBM vs.\ ensembled black-box ABMIL, direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP, secondary Residual ablation &
+\textbf{RQ3: Linear TF-Only CBM \& Representation Controls} (Stage~4) &
+5-fold site-disjoint CV (TCGA; full, excl.\ Fold~0, hospital macro, site-$z$) and zero-shot CPTAC-2 (ensemble \& per-fold) &
+Primary TF-only CBM vs.\ $3$-seed ensembled black-box ABMIL, fixed \& nested-CV direct linear probes, $100$-D image-PCA, patient-permuted RNA, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP, secondary Residual ablation &
 Pooled, per-fold \& macro-hospital AUROC, AUPRC, paired 95\% CIs on $\Delta\text{AUROC}$ ($1{,}000$ site-block / patient bootstraps), $K$-sweep \\
 \addlinespace[0.3em]
 \textbf{RQ4: Operational Reliance \& Concept Fidelity} (Stages~1 \& 4) &

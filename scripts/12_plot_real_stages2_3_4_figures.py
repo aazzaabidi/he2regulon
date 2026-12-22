@@ -109,7 +109,14 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
         r["tf"] for r in t2
         if r["sig_beyond_comp_ridge"].lower() == "true" and r["sig_beyond_comp_gbdt"].lower() == "true"
     }
-    sig_ridge_set = {r["tf"] for r in t2 if r["sig_beyond_comp_ridge"].lower() == "true"}
+    sig_ridge_only_set = {
+        r["tf"] for r in t2
+        if r["sig_beyond_comp_ridge"].lower() == "true" and r["sig_beyond_comp_gbdt"].lower() != "true"
+    }
+    sig_gbdt_only_set = {
+        r["tf"] for r in t2
+        if r["sig_beyond_comp_ridge"].lower() != "true" and r["sig_beyond_comp_gbdt"].lower() == "true"
+    }
 
     W, H = 1320, 896
     s = svg_header(W, H)
@@ -193,8 +200,10 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
         cx, cy = sxb(rv), syb(gv)
         if tf in sig_both_set:
             fill, stroke, rad = "#0D9488", "#0F766E", 4.4
-        elif tf in sig_ridge_set:
+        elif tf in sig_ridge_only_set:
             fill, stroke, rad = "#D97706", "#B45309", 3.9
+        elif tf in sig_gbdt_only_set:
+            fill, stroke, rad = "#7C3AED", "#5B21B6", 4.1
         else:
             fill, stroke, rad = "#94A3B8", "#64748B", 3.4
         s.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{rad}" fill="{fill}" fill-opacity="0.82" stroke="{stroke}" stroke-width="0.8"/>')
@@ -203,14 +212,15 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
             s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" class="annot" fill="#0F172A">{esc(tf)}</text>')
 
     lx, ly = px0 + 10, py0 + 26
-    s.append(f'<rect x="{lx}" y="{ly}" width="218" height="68" rx="6" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>')
+    s.append(f'<rect x="{lx}" y="{ly}" width="224" height="84" rx="6" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>')
     for idx_l, (col, txt) in enumerate([
         ("#0D9488", "Ridge & GBDT q < 0.05 (46; 43 CI>0)"),
         ("#D97706", "Ridge only q < 0.05 (31)"),
-        ("#94A3B8", "Not significant (23)"),
+        ("#7C3AED", "GBDT only q < 0.05 (4)"),
+        ("#94A3B8", "Neither significant (19)"),
     ]):
-        s.append(f'<circle cx="{lx+14}" cy="{ly+15+idx_l*20}" r="4.2" fill="{col}"/>')
-        s.append(f'<text x="{lx+26}" y="{ly+19+idx_l*20}" class="tiny" font-weight="600">{esc(txt)}</text>')
+        s.append(f'<circle cx="{lx+14}" cy="{ly+15+idx_l*19}" r="4.0" fill="{col}"/>')
+        s.append(f'<text x="{lx+26}" y="{ly+19+idx_l*19}" class="tiny" font-weight="600">{esc(txt)}</text>')
 
     s.append(f'<text x="{px0+pw/2:.1f}" y="{py0+ph+38}" text-anchor="middle" class="axis">TCGA 5-Fold OOF Pearson r (med = 0.439; r_partial med = 0.304)</text>')
     s.append(f'<text x="{bx+18}" y="{py0+ph/2:.1f}" text-anchor="middle" transform="rotate(-90 {bx+18} {py0+ph/2:.1f})" class="axis">Clipped Nonlinear ΔR²₊ Beyond GBDT Null</text>')
@@ -248,8 +258,10 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
         px, py = sxc(wp), syc(wn)
         if tf in sig_both_set:
             fill, stroke, rad = "#0D9488", "#0F766E", 4.3
-        elif tf in sig_ridge_set:
+        elif tf in sig_ridge_only_set:
             fill, stroke, rad = "#D97706", "#B45309", 3.8
+        elif tf in sig_gbdt_only_set:
+            fill, stroke, rad = "#7C3AED", "#5B21B6", 4.0
         else:
             fill, stroke, rad = "#94A3B8", "#64748B", 3.3
         s.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}" fill="{fill}" fill-opacity="0.80" stroke="{stroke}" stroke-width="0.8"/>')
@@ -321,32 +333,62 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
 # ======================================================================================
 def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
     audit = json.loads((res_dir / "stage3_counterfactual_audit.json").read_text(encoding="utf-8"))
-    regs = audit["counterfactual_regimes"]
+    regs = dict(audit["counterfactual_regimes"])
+    r2_path = res_dir / "mlwa_reviewer2_controls.json"
+    if r2_path.exists():
+        r2_data = json.loads(r2_path.read_text(encoding="utf-8"))
+        for k_art, v_art in r2_data.get("part3_stage3_site_and_within_class_artifact_audit", {}).items():
+            regs[k_art] = v_art
     sweep = audit["shortcut_weight_sweep"]
-    disc = audit["molecular_discordance"]
     z = np.load(res_dir / "oof_and_cptac_predictions.npz", allow_pickle=True)
-    dm = z["discordance_margins"]
     y_msi = z["y_msi"]
     m = y_msi >= 0
-    err = (z["l_msi_bb"][m] > 0).astype(int) != y_msi[m]
-    dm_err = dm[err]
+    y_sub = y_msi[m]
+    folds_sub = z["folds"][m]
+    R_sub = z["R_tcga_true"][m]
+    l_bb = z["l_msi_bb"][m]
+
+    # Strictly train-fold prevalence-matched threshold & cross-fitted RNA centroids (zero leakage)
+    y_pred_cal = np.zeros_like(y_sub)
+    margins_cf = np.zeros(len(y_sub), dtype=np.float64)
+    for vf in range(5):
+        tr, va = folds_sub != vf, folds_sub == vf
+        mu0 = R_sub[tr][y_sub[tr] == 0].mean(axis=0); mu0 /= max(float(np.linalg.norm(mu0)), 1e-12)
+        mu1 = R_sub[tr][y_sub[tr] == 1].mean(axis=0); mu1 /= max(float(np.linalg.norm(mu1)), 1e-12)
+        Rn = R_sub[va] / np.maximum(np.linalg.norm(R_sub[va], axis=1, keepdims=True), 1e-12)
+        margins_cf[va] = (2.0 * y_sub[va] - 1.0) * (Rn @ mu1 - Rn @ mu0)
+        thr = float(np.quantile(l_bb[tr], 1.0 - float(y_sub[tr].mean())))
+        y_pred_cal[va] = (l_bb[va] >= thr).astype(int)
+
+    err = y_pred_cal != y_sub
+    dm_err = margins_cf[err]
+    n_err = int(err.sum())
+    n_vis = int((dm_err > 0).sum())
+    n_disc = int((dm_err <= 0).sum())
+    disc = {
+        "n_errors": n_err,
+        "n_visual_errors": n_vis,
+        "n_molecularly_discordant": n_disc,
+        "pct_molecularly_discordant": round(100.0 * n_disc / max(1, n_err), 1),
+    }
 
     W, H = 1320, 540
     s = svg_header(W, H)
 
-    # ---- Panel a (Left, wide): 8 Regimes Forest Plot (Fisher-z BC 95% CIs) ----
+    # ---- Panel a (Left, wide): 9 Regimes Forest Plot (Fisher-z BC 95% CIs) ----
     ax, ay, aw, ah = 24, 16, 620, 508
     add_card(s, ax, ay, aw, ah, "a", "Post-Hoc Audit: Global ρ_audit vs. Label-Conditioned ρ_cond (BC CIs)", "#2563EB")
 
     order = [
         ("rna_oracle_ceiling", "RNA-Oracle (OOF)"),
-        ("clean_tf_only_cbm", "Clean TF-Only CBM"),
+        ("clean_tf_only_cbm", "Clean TF-Only CBM*"),
         ("clean_abmil", "Clean ABMIL (Ens.)"),
         ("clean_meanpool_mlp", "Clean MeanPool-MLP"),
         ("realistic_stain_shortcut_present", "Trained Stain Hybrid"),
+        ("within_class_artifact_only", "Within-Class Artifact"),
         ("shortcut_introduced", "Shortcut (γ = 0.8)"),
         ("shortcut_reversed", "Shortcut Reversed"),
-        ("tss_only_null", "TSS-Only (AUROC=0.72)"),
+        ("tss_only_null", "Oracle TSS Null (0.72)"),
     ]
     px0, py0, pw, ph = ax + 166, ay + 50, 430, 366
     xmin, xmax = -1.05, 1.08
@@ -364,7 +406,7 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
     for i, (key, label) in enumerate(order):
         yc = py0 + (i + 0.5) * row_h
         r = regs[key]
-        if key == "shortcut_introduced":
+        if key in ("shortcut_introduced", "within_class_artifact_only"):
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h+1:.1f}" width="{pw-2}" height="{row_h-2:.1f}" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.0"/>')
         elif key == "realistic_stain_shortcut_present":
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h+1:.1f}" width="{pw-2}" height="{row_h-2:.1f}" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.9"/>')
@@ -372,28 +414,28 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h:.1f}" width="{pw-2}" height="{row_h:.1f}" fill="#F8FAFC"/>')
 
         g_val = float(r["rho_audit"])
-        yg = yc - 10.5
-        s.append(f'<rect x="{sxa(g_val)-4.4:.1f}" y="{yg-4.4:.1f}" width="8.8" height="8.8" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>')
+        yg = yc - 9.0
+        s.append(f'<rect x="{sxa(g_val)-4.0:.1f}" y="{yg-4.0:.1f}" width="8.0" height="8.0" rx="1.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>')
 
         p_val = float(r["rho_cond_pos"]["alignment"])
         p_lo, p_hi = r["rho_cond_pos"]["ci_95"]
         yp = yc
         s.append(f'<line x1="{sxa(p_lo):.1f}" y1="{yp:.1f}" x2="{sxa(p_hi):.1f}" y2="{yp:.1f}" stroke="#0D9488" stroke-width="2.0"/>')
-        s.append(f'<circle cx="{sxa(p_val):.1f}" cy="{yp:.1f}" r="4.3" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>')
+        s.append(f'<circle cx="{sxa(p_val):.1f}" cy="{yp:.1f}" r="4.0" fill="#0D9488" stroke="#FFFFFF" stroke-width="1"/>')
 
         n_val = float(r["rho_cond_neg"]["alignment"])
         n_lo, n_hi = r["rho_cond_neg"]["ci_95"]
-        yn = yc + 10.5
+        yn = yc + 9.0
         s.append(f'<line x1="{sxa(n_lo):.1f}" y1="{yn:.1f}" x2="{sxa(n_hi):.1f}" y2="{yn:.1f}" stroke="#2563EB" stroke-width="2.0"/>')
         cxn = sxa(n_val)
-        s.append(f'<polygon points="{cxn:.1f},{yn-4.6:.1f} {cxn+4.6:.1f},{yn:.1f} {cxn:.1f},{yn+4.6:.1f} {cxn-4.6:.1f},{yn:.1f}" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>')
+        s.append(f'<polygon points="{cxn:.1f},{yn-4.2:.1f} {cxn+4.2:.1f},{yn:.1f} {cxn:.1f},{yn+4.2:.1f} {cxn-4.2:.1f},{yn:.1f}" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>')
 
-        lbl_col = "#B91C1C" if key == "shortcut_introduced" else ("#B45309" if key == "realistic_stain_shortcut_present" else "#0F172A")
+        lbl_col = "#B91C1C" if key in ("shortcut_introduced", "within_class_artifact_only") else ("#B45309" if key == "realistic_stain_shortcut_present" else "#0F172A")
         s.append(f'<text x="{px0-8}" y="{yc+4:.1f}" text-anchor="end" class="tick" font-weight="700" fill="{lbl_col}">{esc(label)}</text>')
 
-    s.append(f'<rect x="{px0+6}" y="{py0+5*row_h+5:.1f}" width="132" height="34" rx="5" fill="#FFFFFF" fill-opacity="0.93" stroke="#FCA5A5" stroke-width="0.9"/>')
-    s.append(f'<text x="{px0+12}" y="{py0+5*row_h+19:.1f}" class="annot" fill="#B91C1C">Naive ρ = 0.97 fooled</text>')
-    s.append(f'<text x="{px0+12}" y="{py0+5*row_h+33:.1f}" class="tiny" fill="#991B1B">ρ_cond ≈ 0 → caught</text>')
+    s.append(f'<rect x="{px0+6}" y="{py0+6*row_h+4:.1f}" width="136" height="32" rx="5" fill="#FFFFFF" fill-opacity="0.93" stroke="#FCA5A5" stroke-width="0.9"/>')
+    s.append(f'<text x="{px0+12}" y="{py0+6*row_h+17:.1f}" class="annot" fill="#B91C1C">Naive ρ = 0.81–0.97</text>')
+    s.append(f'<text x="{px0+12}" y="{py0+6*row_h+30:.1f}" class="tiny" fill="#991B1B">ρ_cond ≈ 0 → caught</text>')
 
     ly = py0 + ph + 44
     s.append(f'<rect x="{ax+22}" y="{ly}" width="576" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
@@ -455,12 +497,12 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
 
     # ---- Panel c (Right): Molecular Discordance Margin Histogram ----
     cx0, cy0, cw, ch = 992, 16, 304, 508
-    add_card(s, cx0, cy0, cw, ch, "c", f"Error Dissection (n = {disc['n_errors']})", "#7C3AED")
+    add_card(s, cx0, cy0, cw, ch, "c", f"Error Dissection (n = {disc['n_errors']}, 20.9%)", "#7C3AED")
 
     px0, py0, pw, ph = cx0 + 48, cy0 + 54, 234, 356
     bins = np.linspace(-0.075, 0.115, 20)
     counts, edges = np.histogram(dm_err, bins=bins)
-    ymax = max(int(counts.max()) + 6, 40)
+    ymax = max(int(counts.max()) + 4, 20)
     xmin, xmax = -0.075, 0.115
     def sxc(v: float) -> float: return px0 + (v - xmin) / (xmax - xmin) * pw
     def syc(v: float) -> float: return py0 + ph - (v / ymax) * ph
@@ -517,7 +559,7 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
 
     # ---- Panel a (Top-Left): ALL 8 Models Forest Plot (MSI-H & Stage III/IV; TCGA & CPTAC-2) ----
     ax, ay, aw, ah = 24, 16, 654, 440
-    add_card(s, ax, ay, aw, ah, "a", "H&E-Only AUROC Across Primary CBM & Decisive Controls (95% CIs)", "#2563EB")
+    add_card(s, ax, ay, aw, ah, "a", "H&E-Only AUROC Across Primary CBM & Controls (95% CIs)", "#2563EB")
 
     models = [
         ("tf_only", "TF-Only CBM (CollecTRI)", "#0D9488"),

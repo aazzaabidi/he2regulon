@@ -13,12 +13,11 @@ Evaluated across multi-institutional colorectal carcinoma: **`TCGA-COAD/READ`** 
 | **Stage 1** | Cross-cohort RNA shift (`rank-ULM` vs. $z$-score) | $\|\Delta\mu\|: 0.858 \to \mathbf{0.437}$, $\sigma$-ratio: $0.648 \to \mathbf{0.915}$ | — |
 | **Stage 1** | RNA-Oracle MSI-H AUROC (`100` CollecTRI TFs) | `0.905` `[0.849, 0.966]` | `0.992` `[0.980, 1.000]` |
 | **Stage 2** | Visual regulon prediction (`100` TFs, H&E-only) | Median $r = \mathbf{0.439}$, $r_{\text{partial}} = \mathbf{0.304}$ (`100/100 > 0`) | Median $r_{\text{ext}} = \mathbf{0.356}$ (`82/100` CI $> 0$) |
-| **Stage 2** | Beyond composition + site (BH-FDR $q<0.05$, clipped $\Delta R^2_+$) | **`77/100`** Ridge, **`50/100`** GBDT, **`46/100`** both (`43/100` clipped CI $> 0$) | **`38`** overlap Ridge+GBDT & CI $> 0$ |
-| **Stage 3** | Graded shortcut sweep (Fisher-$z$ BC CIs) | Clean ABMIL $\rho_{\text{cond}}^+ = \mathbf{0.789}$ vs. $\gamma=0.8$: $\mathbf{0.002}$ (naive $\rho = 0.966$ fooled) | — |
-| **Stage 3** | Matched-AUROC TSS null & Stain Hybrid boundary | TSS-Only (`0.721` AUROC): $\rho_{\text{audit}} = \mathbf{-0.328}$; Stain Hybrid (`0.920 -> 0.667`): $\rho_{\text{cond}}^+ = 0.769$ | — |
-| **Stage 3** | Error dissection (`289` $z$-calibrated ABMIL errors) | `197` visual errors (`68.2%`) vs. `92` molecularly discordant (`31.8%`) | — |
+| **Stage 2** | Beyond composition + site (BH-FDR $q<0.05$, clipped $\Delta R^2_+$) | **`46/100`** both (`31` Ridge-only, `4` GBDT-only, `19` neither; Random ctrl: `57/100`, $r=0.320$) | **`38`** overlap Ridge+GBDT & CI $> 0$ (Random $r_{\text{ext}}=0.240$, `62/100`) |
+| **Stage 3** | Graded sweep, within-class artifact & Oracle TSS null | Clean ABMIL $\rho_{\text{cond}}^+ = \mathbf{0.789}$ vs. $\gamma=0.8$ (`0.002`) & within-class artifact (`0.107`, $\rho_{\text{audit}}=0.813$ fooled) | — |
+| **Stage 3** | Calibrated error dissection (train-prev threshold, cross-fitted RNA) | ABMIL: `120/575` (`20.9%`) → `85` visual (`70.8%`) vs. `35` discordant (`29.2%`); TF-only: `109` (`58.7%` vs. `41.3%`) | — |
 | **Stage 4** | **TF-Only Linear CBM** vs. Ensembled ABMIL (**MSI-H**) | **`0.785`** vs. `0.701` ($\Delta = +0.084$, CI `[-0.031, +0.136]`; 3-seed ABMIL `0.683 ± 0.024` → `0.762 ± 0.015` label-free site-$z$) | **`0.936`** vs. `0.931` ($\Delta = +0.006$, CI `[-0.039, +0.069]`; 3-seed ABMIL `0.934 ± 0.001`) |
-| **Stage 4** | Decisive Controls (**MSI-H**: Linear Probe / Random / PCA) | Probe `0.742` \| Random `0.806`$^\star$ \| PCA **`0.813`**$^\star$ (Top-10 ablation $\Delta$: `-0.193` / `-0.212` / `-0.326`) | Probe **`0.867`** ($\Delta=-0.063$) \| Random `0.931` \| PCA `0.928` |
+| **Stage 4** | RNA-Isolation & Representation Controls (**MSI-H**) | Nested-CV Probe `0.786` \| Image-PCA `0.690` \| Permuted-RNA `0.520` \| Random `0.806`$^\star$ \| RNA-PCA **`0.813`**$^\star$ | Nested-CV Probe **`0.858`** ($\Delta=+0.073$ `[+0.012, +0.140]`) \| Image-PCA `0.922` \| Permuted `0.724` |
 | **Stage 4** | **TF-Only Linear CBM** vs. Ensembled ABMIL (**Stage III/IV**) | **`0.582`** vs. `0.565` ($\Delta = +0.017$) | **`0.617`** vs. `0.590` ($\Delta = +0.027$) |
 | **Stage 4** | Governance & Concept Fidelity (MSI-H) | Combined TF share **`94.1%`**; RNA-Sub **`0.782 -> 0.819`**; weighted $r = 0.454$, unweighted $r = \mathbf{0.341}$, top-5 sign **`80.0%`** | — |
 
@@ -49,7 +48,8 @@ he2regulon/
 │   ├── 11_run_stages2_3_4_gpu.py              # [GPU] End-to-end Stages 2, 3, and 4 pipeline (v6)
 │   ├── 12_plot_real_stages2_3_4_figures.py    # Real Python-computed Figures 3, 4, and 5 (v6)
 │   ├── 13_mlwa_sensitivity_and_interventions.py # CPU sensitivity (excl. Fold 0, macro TSS, multicollinearity audit)
-│   └── 14_mlwa_extra_gpu_controls.py          # [GPU] Unified C=0.25 comparative ablation (CollecTRI/Random/PCA) + 3-seed ABMIL + label-free site-z
+│   ├── 14_mlwa_extra_gpu_controls.py          # [GPU] Unified C=0.25 comparative ablation (CollecTRI/Random/PCA) + 3-seed ABMIL + label-free site-z
+│   └── 15_mlwa_reviewer2_controls.py          # Stage 2 random-regulon null + RNA-isolation (Nested-CV probe, Image-PCA, Permuted RNA) + artifact audit
 ├── notebooks/
 │   └── he2regulon_kaggle_gpu.ipynb            # Clean Kaggle T4 x2 production notebook (auto-reuses saved .h5)
 ├── results/
