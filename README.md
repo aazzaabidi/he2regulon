@@ -47,7 +47,8 @@ he2regulon/
 │   ├── 09_stage1_fair_baselines_benchmark.py  # Fair 8-baseline + 50-seed rank-ULM Stage 1 benchmark
 │   ├── 10_plot_real_stage1_figures.py         # Real Python-computed Figure 2 & Figure S1
 │   ├── 11_run_stages2_3_4_gpu.py              # [GPU] End-to-end Stages 2, 3, and 4 pipeline (v6)
-│   └── 12_plot_real_stages2_3_4_figures.py    # Real Python-computed Figures 3, 4, and 5 (v6)
+│   ├── 12_plot_real_stages2_3_4_figures.py    # Real Python-computed Figures 3, 4, and 5 (v6)
+│   └── 13_mlwa_sensitivity_and_interventions.py # CPU sensitivity (excl. Fold 0, macro TSS, K-sweep, concept knockout)
 ├── notebooks/
 │   └── he2regulon_kaggle_gpu.ipynb            # Clean Kaggle T4 x2 production notebook (auto-reuses saved .h5)
 ├── results/

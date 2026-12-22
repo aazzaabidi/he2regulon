@@ -3,10 +3,10 @@
 
 We organize our evaluation around four research questions (RQ1--RQ4, summarized in Table~\ref{tab:exp_overview}):
 \begin{itemize}
-    \item \emph{RQ1 (Primary):} Which privileged CollecTRI regulon targets are visually predictable from H\&E across unseen sites and zero-shot CPTAC-2 beyond linear and nonlinear composition confounders (evaluated via separate null/joint $R^2$, clipped $\Delta R^2_+$, and partial correlation $r_{\text{partial}}$)?
-    \item \emph{RQ2:} Does label-conditioned auditing with bias-corrected CIs separate genuine biological learners from graded and realistic trained stain-shortcut classifiers across architectures while dissecting misclassification origins?
-    \item \emph{RQ3:} Does a cross-fitted linear TF-only CBM achieve non-inferior classification performance to site-disjoint ensembled black-box ABMIL, and how does it compare against a direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, a random-regulon CBM, and an unsupervised RNA-PCA CBM?
-    \item \emph{RQ4:} To what extent are predictions governed by biological regulon semantics under Shapley logit variance decomposition (in the combined model), measured-RNA concept substitution (weighted and unweighted patient concordance), and bootstrap sign stability?
+    \item \emph{RQ1 (Primary):} Which privileged CollecTRI regulon proxies show reproducible visual predictability from H\&E across unseen hospitals and zero-shot CPTAC-2 beyond linear and nonlinear composition confounders?
+    \item \emph{RQ2:} Does label-conditioned auditing with Fisher-$z$ bias-corrected CIs separate genuine biological learners from matched-AUROC site nulls, graded shortcut perturbations, and realistic trained stain-shortcut hybrids while dissecting misclassification origins?
+    \item \emph{RQ3:} How does a cross-fitted linear TF-only CBM compare against site-disjoint ensembled black-box ABMIL, a direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, a matched random-regulon CBM, and an unsupervised RNA-PCA CBM across TCGA (including Fold~0 exclusion and hospital macro-averaging) and zero-shot CPTAC-2 (individual fold models and $5$-fold ensemble)?
+    \item \emph{RQ4:} To what extent are TF-only CBM predictions operationally sensitive to top regulatory concepts (under concept knockout) and concordant with measured bulk RNA (under weighted and unweighted substitution and bootstrap sign stability)?
 \end{itemize}
 
 \begin{table}[pos=tb]
@@ -19,34 +19,34 @@ We organize our evaluation around four research questions (RQ1--RQ4, summarized 
 \textbf{Research Question} & \textbf{Evaluation Protocol} & \textbf{Models / Baselines Compared} & \textbf{Primary Metrics} \\
 \midrule
 \textbf{RQ1: Representation \& Confounding Control} (Stages~1--2, Primary) &
-5-fold site-disjoint, class-balanced CV (TCGA) and strict zero-shot OOD (CPTAC-2) &
+5-fold site-disjoint CV (TCGA) and strict zero-shot OOD (CPTAC-2) &
 CollecTRI rank-ULM ($100$ TFs, $20$ modules) vs.\ 50-seed rank-ULM nulls, DoRothEA, unsigned Hallmarks, train-only PCA/NMF \& top-100 genes; Ridge + GBDT composition nulls &
-OOD shift ($|\Delta\mu|$, $\sigma$-ratio), per-fold \& pooled OOF $r$, $R^2_{\text{null}}$, $R^2_{\text{joint}}$, clipped $\Delta R^2_+$, $r_{\text{partial}}$, within-class $r$, matched-pair concordance, 95\% CIs, BH-FDR $q < 0.05$ \\
+OOD shift ($|\Delta\mu|$, $\sigma$-ratio), inter-regulon matrix $r$, OOF $r$, $R^2_{\text{null}}$, $R^2_{\text{joint}}$, clipped $\Delta R^2_+$, $r_{\text{partial}}$, within-class $r$, matched-pair concordance, BH-FDR $q < 0.05$ \\
 \addlinespace[0.3em]
 \textbf{RQ2: Post-Hoc Shortcut Auditing} (Stage~3) &
 5-fold site-disjoint TCGA OOF audit set ($n = 575$ MSI) with graded \& realistic shortcuts &
-Clean ABMIL, MeanPool-MLP \& TF-only CBM vs.\ TSS-only null, realistic trained stain-shortcut classifier (present/removed), graded $\gamma \in [0, 1]$ sweep, and OOF RNA-oracle &
-AUROC, global $\rho_{\text{audit}}$ (permutation $p$), label-conditioned $\rho_{\text{cond}}^{+}$ / $\rho_{\text{cond}}^{-}$ (Fisher-$z$ BC 95\% CIs), molecular discordance margin $m_i$ \\
+Clean ABMIL, MeanPool-MLP \& TF-only CBM vs.\ matched-AUROC TSS-only null, trained stain-shortcut hybrid (present/removed), graded $\gamma \in [0, 1]$ sweep, and OOF RNA-oracle &
+AUROC, global $\rho_{\text{audit}}$ (permutation $p$), label-conditioned $\rho_{\text{cond}}^{+}$ / $\rho_{\text{cond}}^{-}$ (Fisher-$z$ BC 95\% CIs), error margin $m_i$ \\
 \addlinespace[0.3em]
 \textbf{RQ3: Linear TF-Only CBM \& Decisive Controls} (Stage~4) &
-5-fold site-disjoint CV (TCGA) and strict zero-shot visual OOD (CPTAC-2) &
-Primary TF-only CBM ($\ell^{\text{reg}}$) vs.\ ensembled black-box ABMIL ($\Delta\text{AUROC} \ge -0.025$), direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP, Residual-only, Combined &
-Pooled \& per-fold AUROC, AUPRC, paired 95\% CIs on $\Delta\text{AUROC}$ (1,000 site-block / patient bootstraps) \\
+5-fold site-disjoint CV (TCGA; full, excl.\ Fold~0, hospital macro) and zero-shot CPTAC-2 (ensemble \& per-fold) &
+Primary TF-only CBM vs.\ ensembled black-box ABMIL, direct linear probe on $[\boldsymbol{\mu}, \boldsymbol{\sigma}]$, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP, secondary Residual ablation &
+Pooled, per-fold \& macro-hospital AUROC, AUPRC, paired 95\% CIs on $\Delta\text{AUROC}$ ($1{,}000$ site-block / patient bootstraps), $K$-sweep \\
 \addlinespace[0.3em]
-\textbf{RQ4: Concept Fidelity \& Governance} (Stages~1 \& 4) &
-5-fold site-disjoint TCGA OOF paired H\&E + measured bulk RNA &
-Frozen H\&E linear head evaluated on predicted $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; combined-model TF vs.\ residual logit variance; 200-bootstrap driver stability &
-Shapley logit variance share (50\% governance threshold), per-fold substitution AUROC, weighted \& unweighted patient $r$, top-5 driver sign concordance, $>90\%$ sign stability \\
+\textbf{RQ4: Operational Reliance \& Concept Fidelity} (Stages~1 \& 4) &
+5-fold site-disjoint TCGA OOF + CPTAC-2 concept knockout and paired RNA substitution &
+Top-$k$ vs.\ random-$k$ / bottom-$k$ TF knockout; frozen H\&E head on predicted $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; combined-model Shapley variance; 200-bootstrap driver stability &
+Knockout $\Delta\text{AUROC}$ \& $|\Delta\ell|$, Shapley variance share (with raw Var/Cov), substitution AUROC, weighted \& unweighted patient $r$, top-5 sign concordance \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Endpoints, Non-Inferiority, and Statistical Protocol}
+\subsection{Endpoints, Paired Inference, and Statistical Protocol}
 \label{sec:exp_cohorts}
 
-\paragraph{Non-Circular Clinical Endpoints.}
-To exclude circularity between RNA-derived regulons and clinical labels, all evaluations target DNA- or pathology-defined endpoints harmonized across TCGA and CPTAC-2: MSI-H vs.\ MSS as the primary endpoint (TCGA $n = 575$ [$574$ RNA], MANTIS/MSIsensor; CPTAC-2 $n = 105$ [$24$ MSI-H / $81$ MSS], DNA whole-exome sequencing/PCR-derived independent of bulk RNA) and Stage III/IV vs.\ I/II as an anatomical contrast (TCGA $n = 494$ [$493$ RNA]; CPTAC-2 $n = 106$). All internal runs use the $5$-fold site-disjoint, class-balanced TCGA-COAD/READ splits, and external testing enforces frozen zero-shot H\&E-only inference on CPTAC-2 (Section~\ref{sec:data}).
+\paragraph{Non-Circular Clinical Endpoints and Comparable Training Conditions.}
+To exclude circularity between RNA-derived regulons and clinical labels, all evaluations target DNA- or pathology-defined endpoints harmonized across TCGA and CPTAC-2: MSI-H vs.\ MSS as the primary endpoint (TCGA $n = 575$ [$574$ RNA]; CPTAC-2 $n = 105$ [$24$ MSI-H / $81$ MSS]) and Stage III/IV vs.\ I/II as an anatomical contrast (TCGA $n = 494$ [$493$ RNA]; CPTAC-2 $n = 106$). All Stage~4 models share identical patient partitions (one primary diagnostic slide per patient), identical cached Phikon-v2 embeddings, identical inner site-disjoint validation structure, and identical ElasticNet linear heads across the four linear comparators.
 
-\paragraph{Non-Inferiority, Per-Fold Reporting, and Statistical Tests.}
-Because H\&E-based MSI classification already achieves strong accuracy \cite{kather2019deep,echle2020clinical}, RQ3 evaluates the primary TF-only CBM for non-inferiority against black-box ABMIL using a pre-specified margin of $\Delta\text{AUROC} \ge -0.025$ via paired $95\%$ bootstrap CIs, alongside area under the precision--recall curve (AUPRC), Shapley logit variance decomposition, and measured-RNA concept substitution. Because Fold~0 contains a single large hospital ($n = 171$) where site-block resampling is degenerate, we report per-fold metrics across all five folds in addition to pooled $1{,}000$ site-block bootstrap $95\%$ CIs on TCGA and $1{,}000$ patient-bootstrap CIs on CPTAC-2 (explicitly reflecting uncertainty from $24$ external MSI-H cases), with BH-FDR control ($q < 0.05$) \cite{benjamini1995controlling}.
+\paragraph{Paired Bootstrap Inference, Secondary Non-Inferiority Criterion, and Sensitivity Checks.}
+Because all comparators are evaluated on the same patients, differences in AUROC ($\Delta\text{AUROC}$) are estimated via paired resampling: on TCGA, $1{,}000$ site-block bootstraps resample the $37$ hospitals (TSS) with replacement, preserving within-hospital correlation; on CPTAC-2, $1{,}000$ patient bootstraps quantify external uncertainty (reflecting the $24$ MSI-H cases). As a secondary benchmark criterion aligned with clinical digital-pathology MSI screening tolerances \cite{echle2020clinical}, we evaluate whether the lower bound of the paired $95\%$ CI clears a pre-specified $-0.025$ non-inferiority margin relative to ensembled ABMIL, reporting point estimates and CIs transparently whether or not formal non-inferiority is met. To ensure robustness to Fold~0's single-hospital composition ($n = 171$) and to separate $5$-fold ensembling from external domain effects on CPTAC-2, we additionally report Fold~0-excluded TCGA metrics (Folds~1--4, $35$ hospitals), macro-averaged hospital AUROC, individual fold-model CPTAC-2 AUROCs alongside the $5$-fold ensemble, and concept-pool size sensitivity ($K \in \{25, 50, 75, 100\}$), with BH-FDR control ($q < 0.05$) \cite{benjamini1995controlling} across all $100$-regulon tests.
