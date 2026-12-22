@@ -418,20 +418,21 @@ def main() -> None:
         )
 
     rnd_s2_summary = {}
-    for k in (
-        "median_r_oof",
-        "median_r_partial",
-        "n_pass_r_gate",
-        "n_sig_ridge",
-        "n_sig_gbdt",
-        "n_sig_both",
-        "n_neither",
-        "cptac_median_r_ext",
-        "cptac_n_ci_above_zero",
-        "n_both_and_cptac_ci_pos",
-    ):
-        vals = [r[k] for r in rnd_stage2_runs]
-        rnd_s2_summary[k] = {"mean": round(float(np.mean(vals)), 4), "sd": round(float(np.std(vals)), 4)}
+    if rnd_stage2_runs:
+        for k in (
+            "median_r_oof",
+            "median_r_partial",
+            "n_pass_r_gate",
+            "n_sig_ridge",
+            "n_sig_gbdt",
+            "n_sig_both",
+            "n_neither",
+            "cptac_median_r_ext",
+            "cptac_n_ci_above_zero",
+            "n_both_and_cptac_ci_pos",
+        ):
+            vals = [r[k] for r in rnd_stage2_runs]
+            rnd_s2_summary[k] = {"mean": round(float(np.mean(vals)), 4), "sd": round(float(np.std(vals)), 4)}
 
     # =========================================================================
     # PART 2 [POINT 4]: Isolating Privileged RNA Supervision from Regularization & Dimensionality
