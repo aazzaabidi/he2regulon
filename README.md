@@ -17,8 +17,8 @@ Evaluated across multi-institutional colorectal carcinoma: **`TCGA-COAD/READ`** 
 | **Stage 3** | Graded shortcut sweep (Fisher-$z$ BC CIs) | Clean ABMIL $\rho_{\text{cond}}^+ = \mathbf{0.789}$ vs. $\gamma=0.8$: $\mathbf{0.002}$ (naive $\rho = 0.966$ fooled) | — |
 | **Stage 3** | Matched-AUROC TSS null & Stain Hybrid boundary | TSS-Only (`0.721` AUROC): $\rho_{\text{audit}} = \mathbf{-0.328}$; Stain Hybrid (`0.920 -> 0.667`): $\rho_{\text{cond}}^+ = 0.769$ | — |
 | **Stage 3** | Error dissection (`289` $z$-calibrated ABMIL errors) | `197` visual errors (`68.2%`) vs. `92` molecularly discordant (`31.8%`) | — |
-| **Stage 4** | **TF-Only Linear CBM** vs. Ensembled ABMIL (**MSI-H**) | **`0.785`** vs. `0.701` ($\Delta = +0.084$, CI `[-0.031, +0.136]`) | **`0.936`** vs. `0.931` ($\Delta = +0.006$, CI `[-0.039, +0.069]`) |
-| **Stage 4** | Decisive Controls (**MSI-H**: Linear Probe / Random / PCA) | Probe `0.742` \| Random `0.806`$^\star$ \| PCA **`0.813`**$^\star$ | Probe **`0.867`** ($\Delta=-0.063$) \| Random `0.931` \| PCA `0.928` |
+| **Stage 4** | **TF-Only Linear CBM** vs. Ensembled ABMIL (**MSI-H**) | **`0.785`** vs. `0.701` ($\Delta = +0.084$, CI `[-0.031, +0.136]`; 3-seed ABMIL `0.683 ± 0.024` → `0.762 ± 0.015` label-free site-$z$) | **`0.936`** vs. `0.931` ($\Delta = +0.006$, CI `[-0.039, +0.069]`; 3-seed ABMIL `0.934 ± 0.001`) |
+| **Stage 4** | Decisive Controls (**MSI-H**: Linear Probe / Random / PCA) | Probe `0.742` \| Random `0.806`$^\star$ \| PCA **`0.813`**$^\star$ (Top-10 ablation $\Delta$: `-0.193` / `-0.212` / `-0.326`) | Probe **`0.867`** ($\Delta=-0.063$) \| Random `0.931` \| PCA `0.928` |
 | **Stage 4** | **TF-Only Linear CBM** vs. Ensembled ABMIL (**Stage III/IV**) | **`0.582`** vs. `0.565` ($\Delta = +0.017$) | **`0.617`** vs. `0.590` ($\Delta = +0.027$) |
 | **Stage 4** | Governance & Concept Fidelity (MSI-H) | Combined TF share **`94.1%`**; RNA-Sub **`0.782 -> 0.819`**; weighted $r = 0.454$, unweighted $r = \mathbf{0.341}$, top-5 sign **`80.0%`** | — |
 
@@ -48,7 +48,8 @@ he2regulon/
 │   ├── 10_plot_real_stage1_figures.py         # Real Python-computed Figure 2 & Figure S1
 │   ├── 11_run_stages2_3_4_gpu.py              # [GPU] End-to-end Stages 2, 3, and 4 pipeline (v6)
 │   ├── 12_plot_real_stages2_3_4_figures.py    # Real Python-computed Figures 3, 4, and 5 (v6)
-│   └── 13_mlwa_sensitivity_and_interventions.py # CPU sensitivity (excl. Fold 0, macro TSS, K-sweep, concept knockout)
+│   ├── 13_mlwa_sensitivity_and_interventions.py # CPU sensitivity (excl. Fold 0, macro TSS, multicollinearity audit)
+│   └── 14_mlwa_extra_gpu_controls.py          # [GPU] Unified C=0.25 comparative ablation (CollecTRI/Random/PCA) + 3-seed ABMIL + label-free site-z
 ├── notebooks/
 │   └── he2regulon_kaggle_gpu.ipynb            # Clean Kaggle T4 x2 production notebook (auto-reuses saved .h5)
 ├── results/
