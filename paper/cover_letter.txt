@@ -1,0 +1,20 @@
+Dear Editor-in-Chief and Associate Editors,
+
+We are pleased to submit our manuscript entitled "From Histology to Transcription Factor Regulons: An Interpretable Framework for Auditing and Building Computational Pathology Classifiers" for consideration as a Research Article in Machine Learning with Applications (MLWA).
+
+While multiple-instance learning and pathology foundation models achieve strong predictive accuracy on routine hematoxylin and eosin (H&E) whole-slide images, their explanations remain largely limited to spatial attention maps that highlight image regions without identifying aligned molecular programs or guarding against institutional shortcuts. In this work, we introduce a general, falsifiable four-stage privileged-information machine learning framework that compresses bulk RNA sequencing into 100 frozen, single-sample rank-normalized CollecTRI transcription factor regulon proxies—used strictly during training and offline auditing while clinical inference requires H&E alone.
+
+Validated across multi-institutional colorectal carcinoma (TCGA-COAD/READ, N = 609 patients across 37 hospitals under site-disjoint cross-validation; external CPTAC-2, N = 106 under strict zero-shot H&E-only inference), our study makes three methodological contributions well aligned with MLWA's scope in applied machine learning, interpretability, and biomedical evaluation:
+
+1. Composition-adjusted visual predictability: We evaluate H&E-predicted regulons against both linear (Ridge) and nonlinear (gradient-boosting) bulk-RNA composition and anatomical-site nulls using separate null/joint R^2, non-negative-clipped Delta R^2_+, partial correlations, and matched patient pairs, showing that 46/100 regulons add statistically significant incremental variance beyond both controls (38 transferring zero-shot to CPTAC-2) while 23/100 fail composition adjustment.
+2. Calibrated post-hoc shortcut auditing: We show across graded shortcut sweeps and a matched-AUROC site-only null that unconditioned global molecular alignment is severely fooled by label-correlated shortcuts, whereas label-conditioned within-class alignment with Fisher-z bias-corrected confidence intervals exposes pure and dominant shortcuts while candidly mapping its operational boundary on hybrid stain-plus-biology learners.
+3. Disentangling privileged regularization from biological semantics: Comparing a cross-fitted linear TF-only concept bottleneck against ensembled black-box ABMIL, a direct linear probe on slide embeddings, a matched random-regulon bottleneck, and an unsupervised RNA-PCA bottleneck demonstrates that privileged bulk-RNA supervision drives external generalization over direct linear probing, while curated CollecTRI regulons provide named, inspectable concepts whose drivers can be partitioned via Stage 2 into composition-adjusted versus infiltrate-confounded programs rather than superior raw MSI accuracy.
+
+We confirm that this manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. All authors have approved the manuscript and declare no competing financial or personal interests. All code, cohort manifests, site-disjoint splits, and figure-generation scripts are openly available at https://github.com/aazzaabidi/he2regulon.
+
+Thank you for your time and consideration.
+
+Sincerely,
+[Corresponding Author Name]
+[Affiliation]
+[Email]

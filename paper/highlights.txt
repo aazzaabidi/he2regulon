@@ -1,0 +1,5 @@
+- Privileged bulk RNA trains H&E-only transcription factor regulon predictors.
+- 46/100 CollecTRI regulons exceed linear and nonlinear composition controls.
+- Label-conditioned auditing catches dominant shortcuts that fool global scores.
+- RNA-supervised bottlenecks beat direct H&E probing on external CPTAC-2 transfer.
+- Named regulon concepts enable composition-aware auditing of pathology models.

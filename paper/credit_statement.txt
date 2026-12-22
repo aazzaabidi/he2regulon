@@ -1,0 +1,8 @@
+CRediT Authorship Contribution Statement (template — adapt roles per author):
+
+[First Author]: Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Writing - original draft, Visualization.
+[Second Author]: Supervision, Methodology, Validation, Writing - review & editing.
+[Third Author]: Supervision, Resources, Project administration, Writing - review & editing.
+
+Declaration of Competing Interest:
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
