@@ -123,5 +123,127 @@
       "sign_consistent_folds": "5/5",
       "cptac_r_with_msi": 0.5538
     }
+  },
+  "logit_drift_adjusted_and_decomposed": {
+    "tf_only": {
+      "dR2_tss_given_y_raw": 0.1424,
+      "dR2_tss_given_y_adj": 0.0976,
+      "dR2_tss_given_y_adj_ci": [
+        0.081,
+        0.18
+      ],
+      "dR2_fold_given_y_adj": 0.0192,
+      "dR2_tss_within_fold_raw": 0.1175,
+      "dR2_tss_within_fold_adj": 0.0784,
+      "p_within_fold_tss_perm": 0.001,
+      "within_mss_r2_tss_raw": 0.1932,
+      "within_mss_r2_tss_adj": 0.1315,
+      "within_mss_r2_tss_adj_ci": [
+        0.11,
+        0.247
+      ],
+      "within_mss_r2_fold_adj": 0.0393,
+      "within_mss_hosp_sd": 0.5153
+    },
+    "pca_cbm": {
+      "dR2_tss_given_y_raw": 0.1335,
+      "dR2_tss_given_y_adj": 0.0902,
+      "dR2_tss_given_y_adj_ci": [
+        0.067,
+        0.187
+      ],
+      "dR2_fold_given_y_adj": 0.0437,
+      "dR2_tss_within_fold_raw": 0.0846,
+      "dR2_tss_within_fold_adj": 0.0466,
+      "p_within_fold_tss_perm": 0.001,
+      "within_mss_r2_tss_raw": 0.1979,
+      "within_mss_r2_tss_adj": 0.1366,
+      "within_mss_r2_tss_adj_ci": [
+        0.106,
+        0.27
+      ],
+      "within_mss_r2_fold_adj": 0.0709,
+      "within_mss_hosp_sd": 0.4611
+    },
+    "random_regulon_cbm": {
+      "dR2_tss_given_y_raw": 0.1129,
+      "dR2_tss_given_y_adj": 0.0669,
+      "dR2_tss_given_y_adj_ci": [
+        0.058,
+        0.151
+      ],
+      "dR2_fold_given_y_adj": 0.0181,
+      "dR2_tss_within_fold_raw": 0.0892,
+      "dR2_tss_within_fold_adj": 0.0487,
+      "p_within_fold_tss_perm": 0.005,
+      "within_mss_r2_tss_raw": 0.1444,
+      "within_mss_r2_tss_adj": 0.079,
+      "within_mss_r2_tss_adj_ci": [
+        0.07,
+        0.196
+      ],
+      "within_mss_r2_fold_adj": 0.0179,
+      "within_mss_hosp_sd": 0.39
+    },
+    "linear_probe_fixed": {
+      "dR2_tss_given_y_raw": 0.2223,
+      "dR2_tss_given_y_adj": 0.1797,
+      "dR2_tss_given_y_adj_ci": [
+        0.146,
+        0.284
+      ],
+      "dR2_fold_given_y_adj": 0.0341,
+      "dR2_tss_within_fold_raw": 0.1824,
+      "dR2_tss_within_fold_adj": 0.1456,
+      "p_within_fold_tss_perm": 0.001,
+      "within_mss_r2_tss_raw": 0.3117,
+      "within_mss_r2_tss_adj": 0.2591,
+      "within_mss_r2_tss_adj_ci": [
+        0.224,
+        0.384
+      ],
+      "within_mss_r2_fold_adj": 0.0494,
+      "within_mss_hosp_sd": 0.7202
+    },
+    "abmil_seed42": {
+      "dR2_tss_given_y_raw": 0.3814,
+      "dR2_tss_given_y_adj": 0.3466,
+      "dR2_tss_given_y_adj_ci": [
+        0.292,
+        0.456
+      ],
+      "dR2_fold_given_y_adj": 0.1756,
+      "dR2_tss_within_fold_raw": 0.2009,
+      "dR2_tss_within_fold_adj": 0.171,
+      "p_within_fold_tss_perm": 0.001,
+      "within_mss_r2_tss_raw": 0.4592,
+      "within_mss_r2_tss_adj": 0.4179,
+      "within_mss_r2_tss_adj_ci": [
+        0.36,
+        0.53
+      ],
+      "within_mss_r2_fold_adj": 0.1872,
+      "within_mss_hosp_sd": 0.9019
+    },
+    "meanpool_mlp": {
+      "dR2_tss_given_y_raw": 0.5052,
+      "dR2_tss_given_y_adj": 0.4751,
+      "dR2_tss_given_y_adj_ci": [
+        0.398,
+        0.59
+      ],
+      "dR2_fold_given_y_adj": 0.1353,
+      "dR2_tss_within_fold_raw": 0.3642,
+      "dR2_tss_within_fold_adj": 0.3398,
+      "p_within_fold_tss_perm": 0.001,
+      "within_mss_r2_tss_raw": 0.6008,
+      "within_mss_r2_tss_adj": 0.5703,
+      "within_mss_r2_tss_adj_ci": [
+        0.516,
+        0.671
+      ],
+      "within_mss_r2_fold_adj": 0.182,
+      "within_mss_hosp_sd": 0.9219
+    }
   }
 }

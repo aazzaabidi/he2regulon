@@ -175,7 +175,7 @@ def build_svg() -> str:
 
     card(c2x + 174, c2by + 56, 252, 124, fill="#FFFBEB", stroke="#D97706", sw=1.3, rx=9, sh=False)
     s.append(f'<text x="{c2x+190}" y="{c2by+80}" class="cardt" style="fill:#B45309">Isolated Mechanisms (MSI-H)</text>')
-    s.append(f'<text x="{c2x+190}" y="{c2by+102}" class="cards">• 2.7× lower site drift vs. ABMIL (0.14 vs. 0.38)</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+102}" class="cards">• 3.5× lower adj. site drift vs. ABMIL (0.10 vs. 0.35)</text>')
     s.append(f'<text x="{c2x+190}" y="{c2by+122}" class="cards">• +0.079 CPTAC-2 vs. nested-CV H&amp;E probe</text>')
     s.append(f'<text x="{c2x+190}" y="{c2by+142}" class="cards">• Random-regulon &amp; RNA-PCA match accuracy</text>')
     s.append(f'<text x="{c2x+190}" y="{c2by+162}" class="cards">• Permuted RNA collapses (0.55 / 0.70)</text>')
@@ -230,7 +230,7 @@ def build_svg() -> str:
     s.append(f'<rect x="{c3x+326}" y="{c3y+372}" width="22" height="16" rx="4" fill="#94A3B8"/>')
     s.append(f'<text x="{c3x+179}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">96.2% TF Regulon Share (Shapley)</text>')
     s.append(f'<text x="{c3x+337}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">4%</text>')
-    s.append(f'<text x="{c3x+34}" y="{c3y+408}" class="cards">✓ 2.7× lower site logit drift  ✓ 5/5 fold driver sign stability</text>')
+    s.append(f'<text x="{c3x+34}" y="{c3y+408}" class="cards">✓ 3.5× lower adj. site drift  ✓ 5/5 fold H&amp;E driver sign</text>')
     s.append(f'<text x="{c3x+34}" y="{c3y+424}" class="tiny" style="fill:#475569">Evaluated on TCGA-COAD/READ (37 sites) → CPTAC-2 (N = 106)</text>')
 
     # Arrows from Col 2 -> Col 3
