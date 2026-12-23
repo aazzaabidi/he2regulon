@@ -332,63 +332,37 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
 # FIGURE 4: STAGE 3 FISHER-Z BC AUDIT, GRADED SWEEP gamma in [0,1] & ERROR DISSECTION
 # ======================================================================================
 def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
-    audit = json.loads((res_dir / "stage3_counterfactual_audit.json").read_text(encoding="utf-8"))
-    regs = dict(audit["counterfactual_regimes"])
-    r2_path = res_dir / "mlwa_reviewer2_controls.json"
-    if r2_path.exists():
-        r2_data = json.loads(r2_path.read_text(encoding="utf-8"))
-        for k_art, v_art in r2_data.get("part3_stage3_site_and_within_class_artifact_audit", {}).items():
-            regs[k_art] = v_art
-    sweep = audit["shortcut_weight_sweep"]
-    z = np.load(res_dir / "oof_and_cptac_predictions.npz", allow_pickle=True)
-    y_msi = z["y_msi"]
-    m = y_msi >= 0
-    y_sub = y_msi[m]
-    folds_sub = z["folds"][m]
-    R_sub = z["R_tcga_true"][m]
-    l_bb = z["l_msi_bb"][m]
-
-    # Strictly train-fold prevalence-matched threshold & cross-fitted RNA centroids (zero leakage)
-    y_pred_cal = np.zeros_like(y_sub)
-    margins_cf = np.zeros(len(y_sub), dtype=np.float64)
-    for vf in range(5):
-        tr, va = folds_sub != vf, folds_sub == vf
-        mu0 = R_sub[tr][y_sub[tr] == 0].mean(axis=0); mu0 /= max(float(np.linalg.norm(mu0)), 1e-12)
-        mu1 = R_sub[tr][y_sub[tr] == 1].mean(axis=0); mu1 /= max(float(np.linalg.norm(mu1)), 1e-12)
-        Rn = R_sub[va] / np.maximum(np.linalg.norm(R_sub[va], axis=1, keepdims=True), 1e-12)
-        margins_cf[va] = (2.0 * y_sub[va] - 1.0) * (Rn @ mu1 - Rn @ mu0)
-        thr = float(np.quantile(l_bb[tr], 1.0 - float(y_sub[tr].mean())))
-        y_pred_cal[va] = (l_bb[va] >= thr).astype(int)
-
-    err = y_pred_cal != y_sub
-    dm_err = margins_cf[err]
-    n_err = int(err.sum())
-    n_vis = int((dm_err > 0).sum())
-    n_disc = int((dm_err <= 0).sum())
+    u = json.loads((res_dir / "unified_stage3_4_reference.json").read_text(encoding="utf-8"))
+    regs = u["stage3_unified_collectri"]
+    sweep = u["stage3_unified_sweep"]
+    ed = u["stage3_calibrated_error_dissection"]["abmil_3seed_train_prevalence_matched"]
+    arr = np.load(res_dir / "unified_stage3_4_arrays.npz")
+    dm_err = arr["margins_cf"][arr["err_mask_abmil"]]
     disc = {
-        "n_errors": n_err,
-        "n_visual_errors": n_vis,
-        "n_molecularly_discordant": n_disc,
-        "pct_molecularly_discordant": round(100.0 * n_disc / max(1, n_err), 1),
+        "n_errors": ed["n_errors"],
+        "error_rate_pct": ed["error_rate_pct"],
+        "n_visual_errors": ed["n_visual"],
+        "n_molecularly_discordant": ed["n_discordant"],
+        "pct_molecularly_discordant": ed["pct_discordant"],
     }
 
     W, H = 1320, 540
     s = svg_header(W, H)
 
-    # ---- Panel a (Left, wide): 9 Regimes Forest Plot (Fisher-z BC 95% CIs) ----
+    # ---- Panel a (Left, wide): 9 Non-Degenerate Regimes Forest Plot (Fisher-z BC 95% CIs) ----
     ax, ay, aw, ah = 24, 16, 620, 508
-    add_card(s, ax, ay, aw, ah, "a", "Post-Hoc Audit: Global ρ_audit vs. Label-Conditioned ρ_cond (BC CIs)", "#2563EB")
+    add_card(s, ax, ay, aw, ah, "a", "Post-Hoc Screening: Global ρ_audit vs. Conditioned ρ_cond (BC CIs)", "#2563EB")
 
     order = [
         ("rna_oracle_ceiling", "RNA-Oracle (OOF)"),
         ("clean_tf_only_cbm", "Clean TF-Only CBM*"),
-        ("clean_abmil", "Clean ABMIL (Ens.)"),
+        ("clean_abmil_3seed", "Clean ABMIL (3-seed)"),
         ("clean_meanpool_mlp", "Clean MeanPool-MLP"),
-        ("realistic_stain_shortcut_present", "Trained Stain Hybrid"),
+        ("trained_stain_hybrid_present", "Trained Stain Hybrid"),
         ("within_class_artifact_only", "Within-Class Artifact"),
-        ("shortcut_introduced", "Shortcut (γ = 0.8)"),
-        ("shortcut_reversed", "Shortcut Reversed"),
-        ("tss_only_null", "Oracle TSS Null (0.72)"),
+        ("site_scanner_shift_only", "Site-Scanner Shift"),
+        ("graded_gamma_0.8", "Shortcut (γ = 0.8)"),
+        ("random_noise_null", "Random Noise Null"),
     ]
     px0, py0, pw, ph = ax + 166, ay + 50, 430, 366
     xmin, xmax = -1.05, 1.08
@@ -406,9 +380,9 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
     for i, (key, label) in enumerate(order):
         yc = py0 + (i + 0.5) * row_h
         r = regs[key]
-        if key in ("shortcut_introduced", "within_class_artifact_only"):
+        if key in ("graded_gamma_0.8", "within_class_artifact_only"):
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h+1:.1f}" width="{pw-2}" height="{row_h-2:.1f}" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.0"/>')
-        elif key == "realistic_stain_shortcut_present":
+        elif key == "trained_stain_hybrid_present":
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h+1:.1f}" width="{pw-2}" height="{row_h-2:.1f}" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.9"/>')
         elif i % 2 == 1:
             s.append(f'<rect x="{px0+1}" y="{py0+i*row_h:.1f}" width="{pw-2}" height="{row_h:.1f}" fill="#F8FAFC"/>')
@@ -430,12 +404,12 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
         cxn = sxa(n_val)
         s.append(f'<polygon points="{cxn:.1f},{yn-4.2:.1f} {cxn+4.2:.1f},{yn:.1f} {cxn:.1f},{yn+4.2:.1f} {cxn-4.2:.1f},{yn:.1f}" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>')
 
-        lbl_col = "#B91C1C" if key in ("shortcut_introduced", "within_class_artifact_only") else ("#B45309" if key == "realistic_stain_shortcut_present" else "#0F172A")
+        lbl_col = "#B91C1C" if key in ("graded_gamma_0.8", "within_class_artifact_only") else ("#B45309" if key == "trained_stain_hybrid_present" else "#0F172A")
         s.append(f'<text x="{px0-8}" y="{yc+4:.1f}" text-anchor="end" class="tick" font-weight="700" fill="{lbl_col}">{esc(label)}</text>')
 
-    s.append(f'<rect x="{px0+6}" y="{py0+6*row_h+4:.1f}" width="136" height="32" rx="5" fill="#FFFFFF" fill-opacity="0.93" stroke="#FCA5A5" stroke-width="0.9"/>')
-    s.append(f'<text x="{px0+12}" y="{py0+6*row_h+17:.1f}" class="annot" fill="#B91C1C">Naive ρ = 0.81–0.97</text>')
-    s.append(f'<text x="{px0+12}" y="{py0+6*row_h+30:.1f}" class="tiny" fill="#991B1B">ρ_cond ≈ 0 → caught</text>')
+    s.append(f'<rect x="{px0+6}" y="{py0+7*row_h+4:.1f}" width="136" height="32" rx="5" fill="#FFFFFF" fill-opacity="0.93" stroke="#FCA5A5" stroke-width="0.9"/>')
+    s.append(f'<text x="{px0+12}" y="{py0+7*row_h+17:.1f}" class="annot" fill="#B91C1C">Naive ρ = 0.78–0.97</text>')
+    s.append(f'<text x="{px0+12}" y="{py0+7*row_h+30:.1f}" class="tiny" fill="#991B1B">ρ_cond ≈ 0 → FAIL</text>')
 
     ly = py0 + ph + 44
     s.append(f'<rect x="{ax+22}" y="{ly}" width="576" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
@@ -492,12 +466,12 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
     s.append(f'<text x="{bx+18}" y="{py0+ph/2:.1f}" text-anchor="middle" transform="rotate(-90 {bx+18} {py0+ph/2:.1f})" class="axis">Audit Alignment (ρ)</text>')
 
     s.append(f'<rect x="{bx+18}" y="{py0+ph+48}" width="280" height="36" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
-    s.append(f'<text x="{bx+158}" y="{py0+ph+64}" text-anchor="middle" class="tiny" font-weight="700">AUROC climbs 0.70 → 0.98 as γ increases</text>')
+    s.append(f'<text x="{bx+158}" y="{py0+ph+64}" text-anchor="middle" class="tiny" font-weight="700">AUROC climbs 0.67 → 0.98 as γ increases</text>')
     s.append(f'<text x="{bx+158}" y="{py0+ph+78}" text-anchor="middle" class="tiny">while ρ_cond⁺ drops monotonically (+0.79 → −0.30)</text>')
 
     # ---- Panel c (Right): Molecular Discordance Margin Histogram ----
     cx0, cy0, cw, ch = 992, 16, 304, 508
-    add_card(s, cx0, cy0, cw, ch, "c", f"Error Dissection (n = {disc['n_errors']}, 20.9%)", "#7C3AED")
+    add_card(s, cx0, cy0, cw, ch, "c", f"Error Dissection (n = {disc['n_errors']}, {disc['error_rate_pct']:.1f}%)", "#7C3AED")
 
     px0, py0, pw, ph = cx0 + 48, cy0 + 54, 234, 356
     bins = np.linspace(-0.075, 0.115, 20)
@@ -552,35 +526,38 @@ def build_fig4_svg(res_dir: Path) -> tuple[str, int, int]:
 # FIGURE 5: STAGE 4 ALL 8 MODELS (WITH DECISIVE CONTROLS), SHAPLEY & UNWEIGHTED FIDELITY
 # ======================================================================================
 def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
-    s4 = json.loads((res_dir / "stage4_classification_metrics.json").read_text(encoding="utf-8"))
+    u = json.loads((res_dir / "unified_stage3_4_reference.json").read_text(encoding="utf-8"))
+    s4 = u["stage4_unified"]
 
     W, H = 1320, 916
     s = svg_header(W, H)
 
-    # ---- Panel a (Top-Left): ALL 8 Models Forest Plot (MSI-H & Stage III/IV; TCGA & CPTAC-2) ----
+    # ---- Panel a (Top-Left): Unified 10-Model Forest Plot (MSI-H & Stage III/IV; TCGA & CPTAC-2) ----
     ax, ay, aw, ah = 24, 16, 654, 440
-    add_card(s, ax, ay, aw, ah, "a", "H&E-Only AUROC Across Primary CBM & Controls (95% CIs)", "#2563EB")
+    add_card(s, ax, ay, aw, ah, "a", "Unified Reference Run: H&E-Only AUROC & Controls (95% CIs)", "#2563EB")
 
     models = [
         ("tf_only", "TF-Only CBM (CollecTRI)", "#0D9488"),
         ("pca_cbm", "RNA-PCA CBM (100 PCs)", "#0284C7"),
         ("random_regulon_cbm", "Random-Regulon CBM", "#7C3AED"),
-        ("linear_probe_musig", "Direct Linear Probe [μ,σ]", "#EA580C"),
+        ("linear_probe_nested_cv", "Nested-CV Linear Probe", "#EA580C"),
+        ("linear_probe_fixed", "Fixed Linear Probe [μ,σ]", "#D97706"),
+        ("image_pca_100d", "Image-PCA 100-D (no RNA)", "#0EA5E9"),
         ("combined", "Combined (TF + Res.)", "#2563EB"),
-        ("blackbox", "Black-Box ABMIL (Ens.)", "#475569"),
-        ("meanpool_mlp", "MeanPool-MLP", "#D97706"),
-        ("residual_only", "Residual-Only", "#DC2626"),
+        ("blackbox_abmil_3seed_site_z", "ABMIL 3-Seed (Site-z)", "#334155"),
+        ("blackbox_abmil_3seed_raw", "ABMIL 3-Seed (Raw)", "#64748B"),
+        ("meanpool_mlp", "MeanPool-MLP", "#94A3B8"),
     ]
 
     sub_y0, sub_h = ay + 62, 304
-    left_x0, left_w = ax + 162, 230
+    left_x0, left_w = ax + 166, 226
     right_x0, right_w = ax + 412, 222
 
     s.append(f'<text x="{left_x0+left_w/2:.1f}" y="{sub_y0-10}" text-anchor="middle" class="axis">MSI-H vs. MSS</text>')
     s.append(f'<text x="{right_x0+right_w/2:.1f}" y="{sub_y0-10}" text-anchor="middle" class="axis">Stage III/IV vs. I/II</text>')
 
     for sx0, sw, tkey, xmin, xmax, ticks in [
-        (left_x0, left_w, "msi_high", 0.35, 1.02, [0.4, 0.6, 0.8, 1.0]),
+        (left_x0, left_w, "msi_high", 0.50, 1.02, [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]),
         (right_x0, right_w, "stage_advanced", 0.38, 0.76, [0.4, 0.5, 0.6, 0.7]),
     ]:
         def sx(v: float, x0=sx0, w=sw, lo=xmin, hi=xmax) -> float:
@@ -594,7 +571,7 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
             s.append(f'<line x1="{gx:.1f}" y1="{sub_y0}" x2="{gx:.1f}" y2="{sub_y0+sub_h}" stroke="{col}" stroke-width="1"{dash}/>')
             s.append(f'<text x="{gx:.1f}" y="{sub_y0+sub_h+14}" text-anchor="middle" class="tick">{tv:.1f}</text>')
 
-        bb_tcga = float(s4[tkey]["tcga"]["blackbox"]["auroc"])
+        bb_tcga = float(s4[tkey]["blackbox_abmil_3seed_raw"]["tcga"]["auroc"])
         ni_x = sx(bb_tcga - 0.025)
         s.append(f'<line x1="{ni_x:.1f}" y1="{sub_y0}" x2="{ni_x:.1f}" y2="{sub_y0+sub_h}" stroke="#0D9488" stroke-width="1.1" stroke-dasharray="3,3" stroke-opacity="0.7"/>')
 
@@ -604,21 +581,21 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
             if i % 2 == 1:
                 s.append(f'<rect x="{sx0+1}" y="{sub_y0+i*row_h:.1f}" width="{sw-2}" height="{row_h:.1f}" fill="#F8FAFC"/>')
             if tkey == "msi_high":
-                s.append(f'<text x="{sx0-8}" y="{yc+3.8:.1f}" text-anchor="end" class="tick" font-weight="700">{esc(mlbl)}</text>')
+                s.append(f'<text x="{sx0-8}" y="{yc+3.5:.1f}" text-anchor="end" class="tiny" font-weight="700">{esc(mlbl)}</text>')
 
-            mt = s4[tkey]["tcga"][mkey]
-            yt = yc - 6.5
+            mt = s4[tkey][mkey]["tcga"]
+            yt = yc - 5.2
             lo_t, hi_t = mt["auroc_ci_95"]
-            s.append(f'<line x1="{sx(lo_t):.1f}" y1="{yt:.1f}" x2="{sx(hi_t):.1f}" y2="{yt:.1f}" stroke="{mcol}" stroke-width="1.9"/>')
-            s.append(f'<circle cx="{sx(mt["auroc"]):.1f}" cy="{yt:.1f}" r="4.0" fill="{mcol}" stroke="#FFFFFF" stroke-width="0.9"/>')
+            s.append(f'<line x1="{sx(lo_t):.1f}" y1="{yt:.1f}" x2="{sx(hi_t):.1f}" y2="{yt:.1f}" stroke="{mcol}" stroke-width="1.8"/>')
+            s.append(f'<circle cx="{sx(mt["auroc"]):.1f}" cy="{yt:.1f}" r="3.6" fill="{mcol}" stroke="#FFFFFF" stroke-width="0.9"/>')
 
-            if mkey in s4[tkey]["cptac"]:
-                mc = s4[tkey]["cptac"][mkey]
-                yc2 = yc + 6.5
+            mc = s4[tkey][mkey]["cptac"]
+            if mc is not None and mkey != "blackbox_abmil_3seed_site_z":
+                yc2 = yc + 5.2
                 lo_c, hi_c = mc["auroc_ci_95"]
-                s.append(f'<line x1="{sx(lo_c):.1f}" y1="{yc2:.1f}" x2="{sx(hi_c):.1f}" y2="{yc2:.1f}" stroke="{mcol}" stroke-width="1.5" stroke-dasharray="2,2"/>')
+                s.append(f'<line x1="{sx(lo_c):.1f}" y1="{yc2:.1f}" x2="{sx(hi_c):.1f}" y2="{yc2:.1f}" stroke="{mcol}" stroke-width="1.4" stroke-dasharray="2,2"/>')
                 cxc = sx(mc["auroc"])
-                s.append(f'<polygon points="{cxc:.1f},{yc2-4.2:.1f} {cxc+4.2:.1f},{yc2:.1f} {cxc:.1f},{yc2+4.2:.1f} {cxc-4.2:.1f},{yc2:.1f}" fill="#FFFFFF" stroke="{mcol}" stroke-width="1.8"/>')
+                s.append(f'<polygon points="{cxc:.1f},{yc2-3.8:.1f} {cxc+3.8:.1f},{yc2:.1f} {cxc:.1f},{yc2+3.8:.1f} {cxc-3.8:.1f},{yc2:.1f}" fill="#FFFFFF" stroke="{mcol}" stroke-width="1.7"/>')
 
     ly = sub_y0 + sub_h + 24
     s.append(f'<rect x="{ax+22}" y="{ly}" width="610" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
@@ -629,9 +606,9 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
     s.append(f'<line x1="{ax+448}" y1="{ly+16}" x2="{ax+468}" y2="{ly+16}" stroke="#0D9488" stroke-width="1.4" stroke-dasharray="3,2"/>')
     s.append(f'<text x="{ax+474}" y="{ly+20}" class="leg">ABMIL − 0.025</text>')
 
-    # ---- Panel b (Top-Right): Per-Fold TCGA MSI-H AUROC (TF-Only vs Linear Probe vs ABMIL) ----
+    # ---- Panel b (Top-Right): Per-Fold TCGA MSI-H AUROC (TF-Only vs Nested-CV Probe vs 3-Seed ABMIL) ----
     bx, by, bw, bh = 694, 16, 602, 440
-    add_card(s, bx, by, bw, bh, "b", "Per-Fold TCGA MSI-H AUROC (TF-Only vs. Linear Probe vs. ABMIL)", "#0D9488")
+    add_card(s, bx, by, bw, bh, "b", "Per-Fold TCGA MSI-H AUROC (TF-Only vs. Nested-CV Probe vs. ABMIL)", "#0D9488")
 
     px0, py0, pw, ph = bx + 56, by + 56, 522, 310
     ymin, ymax = 0.45, 1.00
@@ -649,8 +626,8 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
     g_labels = ["Fold 0*", "Fold 1", "Fold 2", "Fold 3", "Fold 4", "Mean"]
     series_b = [
         ("tf_only", "TF-Only CBM", "#0D9488"),
-        ("linear_probe_musig", "Linear Probe [μ,σ]", "#EA580C"),
-        ("blackbox", "ABMIL (Ens.)", "#475569"),
+        ("linear_probe_nested_cv", "Nested-CV Probe", "#EA580C"),
+        ("blackbox_abmil_3seed_raw", "ABMIL (3-seed)", "#475569"),
     ]
     gw = pw / len(groups)
     bar_w = 18.0
@@ -659,7 +636,8 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
         if gk == "mean":
             s.append(f'<rect x="{px0+gi*gw+4:.1f}" y="{py0+1}" width="{gw-8:.1f}" height="{ph-2}" fill="#F0FDFA"/>')
         for si, (mkey, _, mcol) in enumerate(series_b):
-            val = float(s4["msi_high"]["tcga"][mkey]["mean_per_fold_auroc"]) if gk == "mean" else float(s4["msi_high"]["tcga"][mkey]["per_fold_auroc"][gk])
+            td = s4["msi_high"][mkey]["tcga"]
+            val = float(td["mean_fold_auroc"]) if gk == "mean" else float(td["per_fold_auroc"][gk])
             bx_i = xc + (si - 1) * (bar_w + 3) - bar_w / 2.0
             y_top = syb(val)
             s.append(f'<rect x="{bx_i:.1f}" y="{y_top:.1f}" width="{bar_w:.1f}" height="{py0+ph-y_top:.1f}" rx="2.5" fill="{mcol}" fill-opacity="0.88"/>')
@@ -667,13 +645,16 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
                 s.append(f'<text x="{bx_i+bar_w/2:.1f}" y="{y_top-4:.1f}" text-anchor="middle" class="tiny" font-weight="700" fill="{mcol}">{val:.2f}</text>')
         s.append(f'<text x="{xc:.1f}" y="{py0+ph+17}" text-anchor="middle" class="tick" font-weight="700">{glbl}</text>')
 
-    s.append(f'<text x="{px0+pw/2:.1f}" y="{py0+ph+36}" text-anchor="middle" class="tiny">*Fold 0 contains a single large hospital (TSS AA, n=171); CPTAC-2: TF 0.94 vs. LP 0.87 vs. ABMIL 0.93</text>')
+    tf_cp = s4["msi_high"]["tf_only"]["cptac"]["auroc"]
+    lp_cp = s4["msi_high"]["linear_probe_nested_cv"]["cptac"]["auroc"]
+    bb_cp = s4["msi_high"]["blackbox_abmil_3seed_raw"]["cptac"]["auroc"]
+    s.append(f'<text x="{px0+pw/2:.1f}" y="{py0+ph+36}" text-anchor="middle" class="tiny">*Fold 0 = 1 center (TSS AA, n=171); CPTAC-2: TF {tf_cp:.3f} vs. Nested-LP {lp_cp:.3f} vs. ABMIL {bb_cp:.3f}</text>')
     s.append(f'<text x="{bx+18}" y="{py0+ph/2:.1f}" text-anchor="middle" transform="rotate(-90 {bx+18} {py0+ph/2:.1f})" class="axis">MSI-H AUROC</text>')
 
     lx, ly = px0 + 10, py0 + 8
-    s.append(f'<rect x="{lx}" y="{ly}" width="368" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>')
+    s.append(f'<rect x="{lx}" y="{ly}" width="376" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>')
     for si, (_, slbl, scol) in enumerate(series_b):
-        ox = lx + 10 + si * 120
+        ox = lx + 10 + si * 123
         s.append(f'<rect x="{ox}" y="{ly+9}" width="11" height="10" rx="2" fill="{scol}"/>')
         s.append(f'<text x="{ox+16}" y="{ly+18}" class="tiny" font-weight="700">{slbl}</text>')
 
@@ -681,7 +662,7 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
     cx0, cy0, cw, ch = 24, 472, 624, 428
     add_card(s, cx0, cy0, cw, ch, "c", "Combined-Model Shapley Logit Variance Share (MSI-H, 5/5 Folds)", "#7C3AED")
 
-    vfolds = s4["msi_logit_variance_decomp_folds"]
+    vfolds = u["stage4_logit_variance_decomp_folds"]
     tf_shares = [min(1.0, max(0.0, float(v["shapley_var_share_reg"]))) * 100.0 for v in vfolds]
     res_shares = [100.0 - x for x in tf_shares]
     tf_raw = [float(v["shapley_var_share_reg"]) * 100.0 for v in vfolds]
@@ -732,7 +713,7 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
     dx0, dy0, dw, dh = 668, 472, 628, 428
     add_card(s, dx0, dy0, dw, dh, "d", "Measured-RNA Concept Substitution & Unweighted Patient Fidelity", "#EA580C")
 
-    subs = s4["msi_measured_rna_substitution_folds"]
+    subs = u["stage4_measured_rna_substitution_folds"]
     px0, py0, pw, ph = dx0 + 58, dy0 + 56, 540, 294
     ymin, ymax = 0.0, 1.02
     def syd(v: float) -> float: return py0 + ph - (max(ymin, min(ymax, v)) - ymin) / (ymax - ymin) * ph
