@@ -276,7 +276,7 @@
 <line x1="1193" y1="128" x2="1213" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
 <text x="1094" y="226" text-anchor="middle" class="footnote">Biological Go/No-Go Gate: Morphological Signal Beyond Estimated Tissue Composition</text>
 <path d="M698,326 L730,326 Q742,326 742,314 L742,140 Q742,128 754,128 L771,128" fill="none" stroke="#0D9488" stroke-width="3.2" marker-end="url(#arr-teal)"/>
-<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3: Label-Conditioned &amp; Counterfactual Post-Hoc Audit</text>
+<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3 (Appendix A): Exploratory Post-Hoc Shortcut Screen</text>
 <rect x="774" y="282" width="182" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
 <line x1="827" y1="326" x2="861" y2="326" stroke="#475569" stroke-width="1.2"/>
 <line x1="827" y1="298" x2="827" y2="326" stroke="#475569" stroke-width="1.2"/>
@@ -300,8 +300,8 @@
 <text x="1092" y="306" text-anchor="middle" class="box-t">Calibration &amp; Counterfactuals</text>
 <line x1="992" y1="316" x2="1192" y2="316" stroke="#FDBA74" stroke-width="1"/>
 <circle cx="998" cy="334.5" r="4" fill="#64748B"/>
-<text x="1008" y="338" class="box-t" style="font-size:11.4px">Negative (~0):</text>
-<text x="1008" y="353" class="box-s" style="font-size:10.5px">Permuted &amp; Site-Only (TSS)</text>
+<text x="1008" y="338" class="box-t" style="font-size:11.4px">Non-Degenerate Nulls:</text>
+<text x="1008" y="353" class="box-s" style="font-size:10.5px">Within-Class, Site-Shift &amp; Noise</text>
 <circle cx="998" cy="370.5" r="4" fill="#DC2626"/>
 <text x="1008" y="374" class="box-t" style="font-size:11.4px">Counterfactual:</text>
 <text x="1008" y="389" class="box-s" style="font-size:10.5px">Inject / Remove / Reverse</text>
@@ -347,7 +347,7 @@
 <circle cx="801" cy="584" r="7.5" fill="#1E3A8A"/>
 <polyline points="797,584 800,587 805.5,580.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="816" y="579" text-anchor="start" class="box-s" style="fill:#1E293B">Measured-RNA Substitution</text>
-<text x="816" y="594" text-anchor="start" class="box-s" style="fill:#1E293B">Non-Inferiority &amp; Boot. &gt;90%</text>
+<text x="816" y="594" text-anchor="start" class="box-s" style="fill:#1E293B">RNA-Isolation &amp; Fidelity Controls</text>
 <rect x="774" y="634" width="248" height="86" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4"/>
 <line x1="790" y1="654" x2="790" y2="686" stroke="#475569" stroke-width="1.8"/>
 <line x1="783" y1="686" x2="816" y2="686" stroke="#475569" stroke-width="1.8"/>

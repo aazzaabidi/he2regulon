@@ -337,7 +337,7 @@ def build_svg() -> str:
     # =========================================================================
     # STAGE 3 (MIDDLE-RIGHT, ORANGE): LABEL-CONDITIONED & COUNTERFACTUAL AUDIT
     # =========================================================================
-    s.append('<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3: Label-Conditioned &amp; Counterfactual Post-Hoc Audit</text>')
+    s.append('<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3 (Appendix A): Exploratory Post-Hoc Shortcut Screen</text>')
     s3y, s3h = 282, 166
 
     card(774, s3y, 182, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
@@ -351,7 +351,7 @@ def build_svg() -> str:
     text_lines(1092, s3y + 24, ["Calibration & Counterfactuals"], cls="box-t")
     s.append(f'<line x1="992" y1="{s3y+34}" x2="1192" y2="{s3y+34}" stroke="#FDBA74" stroke-width="1"/>')
     bullets = [
-        ("#64748B", "Negative (~0):", "Permuted & Site-Only (TSS)"),
+        ("#64748B", "Non-Degenerate Nulls:", "Within-Class, Site-Shift & Noise"),
         ("#DC2626", "Counterfactual:", "Inject / Remove / Reverse"),
         ("#0D9488", "Controls:", "2 Clean Archs & OOF Oracle"),
     ]
@@ -391,7 +391,7 @@ def build_svg() -> str:
     s.append(f'<rect x="786" y="{s4y+52}" width="224" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>')
     s.append(f'<circle cx="801" cy="{s4y+76}" r="7.5" fill="#1E3A8A"/>')
     s.append(f'<polyline points="797,{s4y+76} 800,{s4y+79} 805.5,{s4y+72.5}" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
-    text_lines(816, s4y + 71, ["Measured-RNA Substitution", "Non-Inferiority & Boot. >90%"], cls="box-s", dy=15, anchor="start", color="#1E293B")
+    text_lines(816, s4y + 71, ["Measured-RNA Substitution", "RNA-Isolation & Fidelity Controls"], cls="box-s", dy=15, anchor="start", color="#1E293B")
 
     # Secondary Extension (Lower Slate Box)
     s4ry = s4y + 126

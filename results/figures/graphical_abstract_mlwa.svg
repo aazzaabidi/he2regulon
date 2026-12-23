@@ -79,15 +79,15 @@
 <rect x="301.6" y="313" width="26.5" height="20" rx="4" fill="#0EA5E9"/>
 <rect x="331.8" y="313" width="26.5" height="20" rx="4" fill="#EF4444"/>
 <text x="210" y="352" text-anchor="middle" class="cards">IRF1/STAT1 • MYC/E2F1 • HNF4A/CDX2 • CTNNB1 • SMAD3</text>
-<text x="210" y="367" text-anchor="middle" class="tiny" style="fill:#6D28D9;font-weight:700">Single-sample rank-ULM cuts TCGA→CPTAC shift 3×</text>
+<text x="210" y="367" text-anchor="middle" class="tiny" style="fill:#6D28D9;font-weight:700">Single-sample rank-ULM halves TCGA→CPTAC shift (r = 0.892)</text>
 <line x1="210" y1="378" x2="210" y2="406" stroke="#0D9488" stroke-width="2.6" marker-end="url(#arr-teal)"/>
 <rect x="42" y="410" width="336" height="108" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
 <circle cx="66" cy="436" r="11" fill="#0D9488"/>
 <polyline points="61,436 64.5,439.5 71.5,431.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="86" y="441" class="cardt" style="fill:#0F766E">Composition Go/No-Go Gate</text>
-<text x="54" y="466" class="cards" style="font-size:10.4px">• Beats Ridge &amp; GBDT cell-counting nulls (ΔR²)</text>
-<text x="54" y="484" class="cards" style="font-size:10.4px">• Controlled for site, grade &amp; matched-composition pairs</text>
-<text x="54" y="502" class="cards" style="font-size:10.4px">• Verified on resolution-matched ST (HEST-1k / Visium HD)</text>
+<text x="54" y="466" class="cards" style="font-size:10.4px">• Beats Ridge &amp; GBDT composition nulls (46/100 TFs, q &lt; 0.05)</text>
+<text x="54" y="484" class="cards" style="font-size:10.4px">• Controlled for anatomical site &amp; matched-composition pairs</text>
+<text x="54" y="502" class="cards" style="font-size:10.4px">• Benchmarked vs. matched random regulons (per-TF filter)</text>
 <rect x="456" y="84" width="444" height="232" rx="14" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.0" filter="url(#sh)"/>
 <rect x="456" y="84" width="444" height="40" rx="14" fill="#1E3A8A" fill-opacity="0.10"/>
 <line x1="456" y1="124" x2="900" y2="124" stroke="#BFDBFE" stroke-width="1.2"/>
@@ -120,11 +120,11 @@
 <text x="819" y="228" text-anchor="middle" class="tiny" style="fill:#E2E8F0">Residual Extension</text>
 <rect x="474" y="252" width="408" height="48" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
 <text x="678" y="272" text-anchor="middle" class="badge" style="fill:#1E3A8A">Concept-Level Control &amp; Fidelity Checks:</text>
-<text x="678" y="290" text-anchor="middle" class="cards" style="font-size:10.2px">Measured-RNA Substitution  •  Bootstrap &gt;90% Stability  •  Shapley Share</text>
+<text x="678" y="290" text-anchor="middle" class="cards" style="font-size:10.2px">Measured-RNA Sub.  •  RNA-Isolation Controls  •  96.2% TF Share</text>
 <rect x="456" y="336" width="444" height="200" rx="14" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
 <rect x="456" y="336" width="444" height="40" rx="14" fill="#D97706" fill-opacity="0.12"/>
 <line x1="456" y1="376" x2="900" y2="376" stroke="#FDE68A" stroke-width="1.2"/>
-<text x="474" y="362" class="colhdr" style="fill:#B45309">2B. Post-Hoc Shortcut Audit (Any Black-Box Model)</text>
+<text x="474" y="362" class="colhdr" style="fill:#B45309">2B. Exploratory Shortcut Screen (Appendix A)</text>
 <rect x="474" y="392" width="128" height="124" rx="9" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1.3"/>
 <rect x="502" y="404" width="72" height="44" rx="6" fill="#334155"/>
 <text x="538" y="424" text-anchor="middle" class="badge" style="fill:#FFFFFF">Black-Box</text>
@@ -170,10 +170,10 @@
 <text x="1148" y="377.5" text-anchor="end" class="tiny" style="font-weight:700;fill:#1D4ED8">−0.9</text>
 <rect x="972" y="420" width="346" height="98" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.4"/>
 <text x="988" y="444" class="cardt" style="fill:#1E3A8A">Trustworthiness &amp; Integrity Summary</text>
-<rect x="988" y="456" width="264" height="16" rx="4" fill="#1E3A8A"/>
-<rect x="1254" y="456" width="48" height="16" rx="4" fill="#94A3B8"/>
-<text x="1120" y="468" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">84% Regulon Biology</text>
-<text x="1278" y="468" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">16%</text>
+<rect x="988" y="456" width="290" height="16" rx="4" fill="#1E3A8A"/>
+<rect x="1280" y="456" width="22" height="16" rx="4" fill="#94A3B8"/>
+<text x="1133" y="468" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">96.2% TF Regulon Share (Shapley)</text>
+<text x="1291" y="468" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">4%</text>
 <text x="988" y="492" class="cards">✓ Verified beyond cell counting   ✓ Audited against shortcuts</text>
 <text x="988" y="508" class="tiny" style="fill:#475569">Evaluated on TCGA-COAD/READ (37 sites) → CPTAC-2 (N = 106)</text>
 <line x1="900" y1="200" x2="950" y2="200" stroke="#1E3A8A" stroke-width="3.0" marker-end="url(#arr-navy)"/>

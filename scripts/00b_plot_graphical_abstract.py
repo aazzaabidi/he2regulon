@@ -103,7 +103,7 @@ def build_svg() -> str:
     for i, col in enumerate(bar_cols):
         s.append(f'<rect x="{c1x+36+i*30.2:.1f}" y="{c1y+229}" width="26.5" height="20" rx="4" fill="{col}"/>')
     s.append(f'<text x="{c1x+186}" y="{c1y+268}" text-anchor="middle" class="cards">IRF1/STAT1 • MYC/E2F1 • HNF4A/CDX2 • CTNNB1 • SMAD3</text>')
-    s.append(f'<text x="{c1x+186}" y="{c1y+283}" text-anchor="middle" class="tiny" style="fill:#6D28D9;font-weight:700">Single-sample rank-ULM cuts TCGA→CPTAC shift 3×</text>')
+    s.append(f'<text x="{c1x+186}" y="{c1y+283}" text-anchor="middle" class="tiny" style="fill:#6D28D9;font-weight:700">Single-sample rank-ULM halves TCGA→CPTAC shift (r = 0.892)</text>')
 
     # Down arrow to Go/No-Go Composition Gate
     s.append(f'<line x1="{c1x+186}" y1="{c1y+294}" x2="{c1x+186}" y2="{c1y+322}" stroke="#0D9488" stroke-width="2.6" marker-end="url(#arr-teal)"/>')
@@ -114,9 +114,9 @@ def build_svg() -> str:
     s.append(f'<circle cx="{c1x+42}" cy="{c1y+352}" r="11" fill="#0D9488"/>')
     s.append(f'<polyline points="{c1x+37},{c1y+352} {c1x+40.5},{c1y+355.5} {c1x+47.5},{c1y+347.5}" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')
     s.append(f'<text x="{c1x+62}" y="{c1y+357}" class="cardt" style="fill:#0F766E">Composition Go/No-Go Gate</text>')
-    s.append(f'<text x="{c1x+30}" y="{c1y+382}" class="cards" style="font-size:10.4px">• Beats Ridge &amp; GBDT cell-counting nulls (ΔR²)</text>')
-    s.append(f'<text x="{c1x+30}" y="{c1y+400}" class="cards" style="font-size:10.4px">• Controlled for site, grade &amp; matched-composition pairs</text>')
-    s.append(f'<text x="{c1x+30}" y="{c1y+418}" class="cards" style="font-size:10.4px">• Verified on resolution-matched ST (HEST-1k / Visium HD)</text>')
+    s.append(f'<text x="{c1x+30}" y="{c1y+382}" class="cards" style="font-size:10.4px">• Beats Ridge &amp; GBDT composition nulls (46/100 TFs, q &lt; 0.05)</text>')
+    s.append(f'<text x="{c1x+30}" y="{c1y+400}" class="cards" style="font-size:10.4px">• Controlled for anatomical site &amp; matched-composition pairs</text>')
+    s.append(f'<text x="{c1x+30}" y="{c1y+418}" class="cards" style="font-size:10.4px">• Benchmarked vs. matched random regulons (per-TF filter)</text>')
 
     # =========================================================================
     # COLUMN 2 (CENTER): TWO TRUSTWORTHY MODES (GOVERN + AUDIT)
@@ -154,14 +154,14 @@ def build_svg() -> str:
     # Fidelity verification footer pill inside 2A
     s.append(f'<rect x="{c2x+18}" y="{c2y+168}" width="408" height="48" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>')
     s.append(f'<text x="{c2x+222}" y="{c2y+188}" text-anchor="middle" class="badge" style="fill:#1E3A8A">Concept-Level Control &amp; Fidelity Checks:</text>')
-    s.append(f'<text x="{c2x+222}" y="{c2y+206}" text-anchor="middle" class="cards" style="font-size:10.2px">Measured-RNA Substitution  •  Bootstrap &gt;90% Stability  •  Shapley Share</text>')
+    s.append(f'<text x="{c2x+222}" y="{c2y+206}" text-anchor="middle" class="cards" style="font-size:10.2px">Measured-RNA Sub.  •  RNA-Isolation Controls  •  96.2% TF Share</text>')
 
     # Lower Mode B: Post-Hoc Calibrated Shortcut Audit
     c2by = c2y + 252
     card(c2x, c2by, c2w, 200, fill="#FFFFFF", stroke="#D97706", sw=1.8, rx=14)
     s.append(f'<rect x="{c2x}" y="{c2by}" width="{c2w}" height="40" rx="14" fill="#D97706" fill-opacity="0.12"/>')
     s.append(f'<line x1="{c2x}" y1="{c2by+40}" x2="{c2x+c2w}" y2="{c2by+40}" stroke="#FDE68A" stroke-width="1.2"/>')
-    s.append(f'<text x="{c2x+18}" y="{c2by+26}" class="colhdr" style="fill:#B45309">2B. Post-Hoc Shortcut Audit (Any Black-Box Model)</text>')
+    s.append(f'<text x="{c2x+18}" y="{c2by+26}" class="colhdr" style="fill:#B45309">2B. Exploratory Shortcut Screen (Appendix A)</text>')
 
     card(c2x + 18, c2by + 56, 128, 124, fill="#FFF7ED", stroke="#F59E0B", sw=1.3, rx=9, sh=False)
     s.append(f'<rect x="{c2x+46}" y="{c2by+68}" width="72" height="44" rx="6" fill="#334155"/>')
@@ -225,11 +225,11 @@ def build_svg() -> str:
     # Output 3: Trust & Audit Verdict Bar
     card(c3x + 18, c3y + 336, 346, 98, fill="#EFF6FF", stroke="#3B82F6", sw=1.4, rx=10, sh=False)
     s.append(f'<text x="{c3x+34}" y="{c3y+360}" class="cardt" style="fill:#1E3A8A">Trustworthiness &amp; Integrity Summary</text>')
-    # Stacked proportion bar (84% TF Biology vs 16% Residual)
-    s.append(f'<rect x="{c3x+34}" y="{c3y+372}" width="264" height="16" rx="4" fill="#1E3A8A"/>')
-    s.append(f'<rect x="{c3x+300}" y="{c3y+372}" width="48" height="16" rx="4" fill="#94A3B8"/>')
-    s.append(f'<text x="{c3x+166}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">84% Regulon Biology</text>')
-    s.append(f'<text x="{c3x+324}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">16%</text>')
+    # Stacked proportion bar (96.2% TF Biology vs 3.8% Residual)
+    s.append(f'<rect x="{c3x+34}" y="{c3y+372}" width="290" height="16" rx="4" fill="#1E3A8A"/>')
+    s.append(f'<rect x="{c3x+326}" y="{c3y+372}" width="22" height="16" rx="4" fill="#94A3B8"/>')
+    s.append(f'<text x="{c3x+179}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">96.2% TF Regulon Share (Shapley)</text>')
+    s.append(f'<text x="{c3x+337}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">4%</text>')
     s.append(f'<text x="{c3x+34}" y="{c3y+408}" class="cards">✓ Verified beyond cell counting   ✓ Audited against shortcuts</text>')
     s.append(f'<text x="{c3x+34}" y="{c3y+424}" class="tiny" style="fill:#475569">Evaluated on TCGA-COAD/READ (37 sites) → CPTAC-2 (N = 106)</text>')
 
