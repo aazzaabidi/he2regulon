@@ -30,7 +30,6 @@
 <text x="363.8" y="396" text-anchor="middle" class="tick">0.9</text>
 <line x1="407.3" y1="78" x2="407.3" y2="382" stroke="#E2E8F0" stroke-width="1"/>
 <text x="407.3" y="396" text-anchor="middle" class="tick">1.0</text>
-<line x1="254.5" y1="78" x2="254.5" y2="382" stroke="#0D9488" stroke-width="1.1" stroke-dasharray="3,3" stroke-opacity="0.7"/>
 <text x="182" y="96.7" text-anchor="end" class="tiny" font-weight="700">TF-Only CBM (CollecTRI)</text>
 <line x1="292.8" y1="88.0" x2="330.8" y2="88.0" stroke="#0D9488" stroke-width="1.8"/>
 <circle cx="313.7" cy="88.0" r="3.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.9"/>
@@ -91,7 +90,6 @@
 <text x="564.5" y="396" text-anchor="middle" class="tick">0.6</text>
 <line x1="622.9" y1="78" x2="622.9" y2="382" stroke="#E2E8F0" stroke-width="1"/>
 <text x="622.9" y="396" text-anchor="middle" class="tick">0.7</text>
-<line x1="525.1" y1="78" x2="525.1" y2="382" stroke="#0D9488" stroke-width="1.1" stroke-dasharray="3,3" stroke-opacity="0.7"/>
 <line x1="522.0" y1="88.0" x2="575.9" y2="88.0" stroke="#0D9488" stroke-width="1.8"/>
 <circle cx="554.2" cy="88.0" r="3.6" fill="#0D9488" stroke="#FFFFFF" stroke-width="0.9"/>
 <line x1="510.1" y1="98.4" x2="637.6" y2="98.4" stroke="#0D9488" stroke-width="1.4" stroke-dasharray="2,2"/>
@@ -133,13 +131,11 @@
 <rect x="437" y="351.6" width="220" height="30.4" fill="#F8FAFC"/>
 <line x1="468.7" y1="361.6" x2="541.7" y2="361.6" stroke="#94A3B8" stroke-width="1.8"/>
 <circle cx="514.9" cy="361.6" r="3.6" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.9"/>
-<rect x="46" y="406" width="610" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-<circle cx="62" cy="422" r="4.2" fill="#0D9488"/>
-<text x="73" y="426" class="leg">TCGA 5-Fold Site-Disjoint (95% CI)</text>
-<polygon points="320,417 325,422 320,427 315,422" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
-<text x="332" y="426" class="leg">Zero-Shot CPTAC-2</text>
-<line x1="472" y1="422" x2="492" y2="422" stroke="#0D9488" stroke-width="1.4" stroke-dasharray="3,2"/>
-<text x="498" y="426" class="leg">ABMIL − 0.025</text>
+<rect x="90" y="406" width="522" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="112" cy="422" r="4.2" fill="#0D9488"/>
+<text x="124" y="426" class="leg">TCGA 5-Fold Site-Disjoint (95% CI)</text>
+<polygon points="380,417 385,422 380,427 375,422" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+<text x="392" y="426" class="leg">External CPTAC-2 (H&amp;E-Only, 95% CI)</text>
 <rect x="694" y="16" width="602" height="440" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
 <rect x="694" y="16" width="602" height="32" rx="10" fill="#0D9488" fill-opacity="0.10"/>
 <line x1="694" y1="48" x2="1296" y2="48" stroke="#E2E8F0" stroke-width="1"/>

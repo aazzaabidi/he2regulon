@@ -278,7 +278,7 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
 
     # ---- Panel d (Bottom-Right): Zero-Shot External CPTAC-2 Forest Plot (Top 16 TFs) ----
     dx0, dy0, dw, dh = 668, 456, 628, 424
-    add_card(s, dx0, dy0, dw, dh, "d", "Zero-Shot External Transfer on CPTAC-2 (N = 106, Top 16 TFs)", "#EA580C")
+    add_card(s, dx0, dy0, dw, dh, "d", "External H&E-Only Transfer on CPTAC-2 (N = 106, Top 16 TFs)", "#EA580C")
 
     c2_sorted = sorted(c2, key=lambda r: float(r["r_ext"]), reverse=True)[:16]
     rext_all = np.array([float(r["r_ext"]) for r in c2])
@@ -322,7 +322,7 @@ def build_fig3_svg(res_dir: Path) -> tuple[str, int, int]:
     s.append(f'<text x="{lx+24}" y="{ly+38}" class="tiny">Also sig. TCGA Ridge &amp; GBDT (38)</text>')
     s.append(f'<circle cx="{lx+14}" cy="{ly+50}" r="4" fill="#EA580C"/>')
     s.append(f'<text x="{lx+24}" y="{ly+54}" class="tiny">Other top external TFs</text>')
-    s.append(f'<text x="{px0+pw/2:.1f}" y="{py0+ph+38}" text-anchor="middle" class="axis">External Zero-Shot Pearson r on CPTAC-2 (95% Patient CI)</text>')
+    s.append(f'<text x="{px0+pw/2:.1f}" y="{py0+ph+38}" text-anchor="middle" class="axis">External H&amp;E-Only Pearson r on CPTAC-2 (95% Patient CI)</text>')
 
     s.append("</svg>")
     return "\n".join(s), W, H
@@ -571,9 +571,7 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
             s.append(f'<line x1="{gx:.1f}" y1="{sub_y0}" x2="{gx:.1f}" y2="{sub_y0+sub_h}" stroke="{col}" stroke-width="1"{dash}/>')
             s.append(f'<text x="{gx:.1f}" y="{sub_y0+sub_h+14}" text-anchor="middle" class="tick">{tv:.1f}</text>')
 
-        bb_tcga = float(s4[tkey]["blackbox_abmil_3seed_raw"]["tcga"]["auroc"])
-        ni_x = sx(bb_tcga - 0.025)
-        s.append(f'<line x1="{ni_x:.1f}" y1="{sub_y0}" x2="{ni_x:.1f}" y2="{sub_y0+sub_h}" stroke="#0D9488" stroke-width="1.1" stroke-dasharray="3,3" stroke-opacity="0.7"/>')
+        # Visual separator only (no formal NI margin line)
 
         row_h = sub_h / len(models)
         for i, (mkey, mlbl, mcol) in enumerate(models):
@@ -598,13 +596,11 @@ def build_fig5_svg(res_dir: Path) -> tuple[str, int, int]:
                 s.append(f'<polygon points="{cxc:.1f},{yc2-3.8:.1f} {cxc+3.8:.1f},{yc2:.1f} {cxc:.1f},{yc2+3.8:.1f} {cxc-3.8:.1f},{yc2:.1f}" fill="#FFFFFF" stroke="{mcol}" stroke-width="1.7"/>')
 
     ly = sub_y0 + sub_h + 24
-    s.append(f'<rect x="{ax+22}" y="{ly}" width="610" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
-    s.append(f'<circle cx="{ax+38}" cy="{ly+16}" r="4.2" fill="#0D9488"/>')
-    s.append(f'<text x="{ax+49}" y="{ly+20}" class="leg">TCGA 5-Fold Site-Disjoint (95% CI)</text>')
-    s.append(f'<polygon points="{ax+296},{ly+11} {ax+301},{ly+16} {ax+296},{ly+21} {ax+291},{ly+16}" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>')
-    s.append(f'<text x="{ax+308}" y="{ly+20}" class="leg">Zero-Shot CPTAC-2</text>')
-    s.append(f'<line x1="{ax+448}" y1="{ly+16}" x2="{ax+468}" y2="{ly+16}" stroke="#0D9488" stroke-width="1.4" stroke-dasharray="3,2"/>')
-    s.append(f'<text x="{ax+474}" y="{ly+20}" class="leg">ABMIL − 0.025</text>')
+    s.append(f'<rect x="{ax+66}" y="{ly}" width="522" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>')
+    s.append(f'<circle cx="{ax+88}" cy="{ly+16}" r="4.2" fill="#0D9488"/>')
+    s.append(f'<text x="{ax+100}" y="{ly+20}" class="leg">TCGA 5-Fold Site-Disjoint (95% CI)</text>')
+    s.append(f'<polygon points="{ax+356},{ly+11} {ax+361},{ly+16} {ax+356},{ly+21} {ax+351},{ly+16}" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>')
+    s.append(f'<text x="{ax+368}" y="{ly+20}" class="leg">External CPTAC-2 (H&amp;E-Only, 95% CI)</text>')
 
     # ---- Panel b (Top-Right): Per-Fold TCGA MSI-H AUROC (TF-Only vs Nested-CV Probe vs 3-Seed ABMIL) ----
     bx, by, bw, bh = 694, 16, 602, 440
@@ -797,8 +793,7 @@ def main() -> None:
 
     figs = [
         ("fig3_stage2_composition_disentanglement", build_fig3_svg(res_dir)),
-        ("fig4_stage3_counterfactual_audit", build_fig4_svg(res_dir)),
-        ("fig5_stage4_cbm_and_fidelity", build_fig5_svg(res_dir)),
+        ("fig4_stage3_cbm_and_fidelity", build_fig5_svg(res_dir)),
     ]
     for stem, (svg_code, w, h) in figs:
         svg_p = out_dir / f"{stem}.svg"

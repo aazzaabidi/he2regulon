@@ -43,8 +43,8 @@ def build_svg() -> str:
         f'<rect width="{W}" height="{H}" fill="url(#bg-grad)"/>',
         # Top clean dark banner
         f'<rect x="0" y="0" width="{W}" height="64" fill="url(#hdr-grad)"/>',
-        '<text x="28" y="29" class="banner">Regulon-Governed Explainability &amp; Auditing in Computational Pathology</text>',
-        '<text x="28" y="49" class="bannersub">Privileged RNA Supervision at Training  •  Composition-Verified TF Regulons  •  H&amp;E-Only Explainable Decisions at Test Time</text>',
+        '<text x="28" y="29" class="banner">Privileged Transcriptomic Supervision for H&amp;E Whole-Slide Classification</text>',
+        '<text x="28" y="49" class="bannersub">Inter-Hospital Logit Stability  •  Composition-Adjusted Diagnostics  •  H&amp;E-Only External Transfer (TCGA → CPTAC-2)</text>',
     ]
 
     def card(x, y, w, h, fill="#FFFFFF", stroke="#CBD5E1", sw=1.5, rx=12, sh=True):
@@ -161,24 +161,24 @@ def build_svg() -> str:
     card(c2x, c2by, c2w, 200, fill="#FFFFFF", stroke="#D97706", sw=1.8, rx=14)
     s.append(f'<rect x="{c2x}" y="{c2by}" width="{c2w}" height="40" rx="14" fill="#D97706" fill-opacity="0.12"/>')
     s.append(f'<line x1="{c2x}" y1="{c2by+40}" x2="{c2x+c2w}" y2="{c2by+40}" stroke="#FDE68A" stroke-width="1.2"/>')
-    s.append(f'<text x="{c2x+18}" y="{c2by+26}" class="colhdr" style="fill:#B45309">2B. Exploratory Shortcut Screen (Appendix A)</text>')
+    s.append(f'<text x="{c2x+18}" y="{c2by+26}" class="colhdr" style="fill:#B45309">2B. Inter-Hospital Drift &amp; Representation Controls</text>')
 
     card(c2x + 18, c2by + 56, 128, 124, fill="#FFF7ED", stroke="#F59E0B", sw=1.3, rx=9, sh=False)
-    s.append(f'<rect x="{c2x+46}" y="{c2by+68}" width="72" height="44" rx="6" fill="#334155"/>')
-    s.append(f'<text x="{c2x+82}" y="{c2by+88}" text-anchor="middle" class="badge" style="fill:#FFFFFF">Black-Box</text>')
-    s.append(f'<text x="{c2x+82}" y="{c2by+103}" text-anchor="middle" class="tiny" style="fill:#CBD5E1">H&amp;E MIL</text>')
-    s.append(f'<text x="{c2x+82}" y="{c2by+132}" text-anchor="middle" class="cardt">Frozen Model</text>')
-    s.append(f'<text x="{c2x+82}" y="{c2by+148}" text-anchor="middle" class="tiny">Untouched weights,</text>')
-    s.append(f'<text x="{c2x+82}" y="{c2by+162}" text-anchor="middle" class="tiny">paired audit cohort</text>')
+    s.append(f'<rect x="{c2x+42}" y="{c2by+68}" width="80" height="44" rx="6" fill="#334155"/>')
+    s.append(f'<text x="{c2x+82}" y="{c2by+88}" text-anchor="middle" class="badge" style="fill:#FFFFFF">Unified Run</text>')
+    s.append(f'<text x="{c2x+82}" y="{c2by+103}" text-anchor="middle" class="tiny" style="fill:#CBD5E1">11 Models</text>')
+    s.append(f'<text x="{c2x+82}" y="{c2by+132}" text-anchor="middle" class="cardt">36 Hospitals</text>')
+    s.append(f'<text x="{c2x+82}" y="{c2by+148}" text-anchor="middle" class="tiny">Direct logit drift</text>')
+    s.append(f'<text x="{c2x+82}" y="{c2by+162}" text-anchor="middle" class="tiny">&amp; 6 controls</text>')
 
     s.append(f'<line x1="{c2x+148}" y1="{c2by+118}" x2="{c2x+170}" y2="{c2by+118}" stroke="#D97706" stroke-width="2.4" marker-end="url(#arr-orange)"/>')
 
     card(c2x + 174, c2by + 56, 252, 124, fill="#FFFBEB", stroke="#D97706", sw=1.3, rx=9, sh=False)
-    s.append(f'<text x="{c2x+190}" y="{c2by+80}" class="cardt" style="fill:#B45309">Calibrated Integrity Diagnostics</text>')
-    s.append(f'<text x="{c2x+190}" y="{c2by+102}" class="cards">• Label-conditioned alignment (MSI-H / MSS)</text>')
-    s.append(f'<text x="{c2x+190}" y="{c2by+122}" class="cards">• Counterfactuals: Inject / Remove / Reverse</text>')
-    s.append(f'<text x="{c2x+190}" y="{c2by+142}" class="cards">• Matched-AUROC shortcut vs. clean models</text>')
-    s.append(f'<text x="{c2x+190}" y="{c2by+162}" class="cards">• Visual Errors vs. Molecular Discordance</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+80}" class="cardt" style="fill:#B45309">Isolated Mechanisms (MSI-H)</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+102}" class="cards">• 2.7× lower site drift vs. ABMIL (0.14 vs. 0.38)</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+122}" class="cards">• +0.079 CPTAC-2 vs. nested-CV H&amp;E probe</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+142}" class="cards">• Random-regulon &amp; RNA-PCA match accuracy</text>')
+    s.append(f'<text x="{c2x+190}" y="{c2by+162}" class="cards">• Permuted RNA collapses (0.55 / 0.70)</text>')
 
     # Connecting arrows from Col 1 -> Col 2
     s.append(f'<path d="M{c1x+c1w},{c1y+240} L426,{c1y+240} L426,{c2y+106} L{c2x-4},{c2y+106}" fill="none" stroke="#1E3A8A" stroke-width="3.0" marker-end="url(#arr-navy)"/>')
@@ -191,7 +191,7 @@ def build_svg() -> str:
     card(c3x, c3y, c3w, c3h, fill="#FFFFFF", stroke="#1E3A8A", sw=1.8, rx=14)
     s.append(f'<rect x="{c3x}" y="{c3y}" width="{c3w}" height="40" rx="14" fill="#10B981" fill-opacity="0.14"/>')
     s.append(f'<line x1="{c3x}" y1="{c3y+40}" x2="{c3x+c3w}" y2="{c3y+40}" stroke="#A7F3D0" stroke-width="1.2"/>')
-    s.append(f'<text x="{c3x+18}" y="{c3y+26}" class="colhdr" style="fill:#047857">3. Clinical Output (Zero-Shot CPTAC, No RNA)</text>')
+    s.append(f'<text x="{c3x+18}" y="{c3y+26}" class="colhdr" style="fill:#047857">3. External H&amp;E-Only Output (CPTAC-2, No RNA)</text>')
 
     # Output 1: Prediction badge
     card(c3x + 18, c3y + 56, 346, 74, fill="#ECFDF5", stroke="#10B981", sw=1.5, rx=10, sh=False)
@@ -230,7 +230,7 @@ def build_svg() -> str:
     s.append(f'<rect x="{c3x+326}" y="{c3y+372}" width="22" height="16" rx="4" fill="#94A3B8"/>')
     s.append(f'<text x="{c3x+179}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">96.2% TF Regulon Share (Shapley)</text>')
     s.append(f'<text x="{c3x+337}" y="{c3y+384}" text-anchor="middle" class="tiny" style="fill:#FFFFFF;font-weight:700">4%</text>')
-    s.append(f'<text x="{c3x+34}" y="{c3y+408}" class="cards">✓ Verified beyond cell counting   ✓ Audited against shortcuts</text>')
+    s.append(f'<text x="{c3x+34}" y="{c3y+408}" class="cards">✓ 2.7× lower site logit drift  ✓ 5/5 fold driver sign stability</text>')
     s.append(f'<text x="{c3x+34}" y="{c3y+424}" class="tiny" style="fill:#475569">Evaluated on TCGA-COAD/READ (37 sites) → CPTAC-2 (N = 106)</text>')
 
     # Arrows from Col 2 -> Col 3

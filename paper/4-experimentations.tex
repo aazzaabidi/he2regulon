@@ -1,40 +1,40 @@
 \section{Experimental Setup}
 \label{sec:experiments}
 
-We structure our evaluation around three core research questions (RQ1--RQ3, Table~\ref{tab:exp_overview}), with exploratory post-hoc shortcut screening and secondary ablations detailed in Appendix~\ref{app:screening}:
+We organize our empirical evaluation around three research questions (RQ1--RQ3, Table~\ref{tab:exp_overview}), with secondary sensitivity and concept-ablation checks in Appendix~\ref{app:sensitivity}:
 \begin{itemize}
-    \item \emph{RQ1 (Stages~1--2):} Which privileged CollecTRI regulon proxies show reproducible visual predictability from H\&E across unseen hospitals and zero-shot CPTAC-2 beyond linear and nonlinear bulk composition confounders, and how do they compare against matched random regulons?
-    \item \emph{RQ2 (Stage~4):} Under a single unified reference run, how does the cross-fitted linear TF-only CBM compare against $3$-seed black-box ABMIL (raw and label-free site-$z$ calibrated), fixed and nested-CV tuned direct linear probes, unsupervised $100$-D image PCA, patient-permuted RNA, matched random-regulon CBM, and RNA-PCA CBM?
-    \item \emph{RQ3 (Stage~4 Fidelity):} How stable are learned TF weights across institutional folds (including Fold~0), how do Stage~4 MSI drivers map onto Stage~2 composition controls, and how concordant are H\&E concept predictions with measured bulk RNA?
+    \item \emph{RQ1 (Stages~1--2):} Which CollecTRI regulon proxies retain incremental visual predictability from H\&E across unseen hospitals and external CPTAC-2 beyond linear and nonlinear bulk composition confounders, and how do they compare against matched random regulons?
+    \item \emph{RQ2 (Stage~3 Classification \& Stability):} In one unified reference run, how does paired bulk-RNA supervision compare against $3$-seed black-box ABMIL (raw and label-free site-$z$ recalibrated), fixed and nested-CV tuned direct linear probes, $100$-D image PCA, $3$-seed patient-permuted RNA, matched random-regulon CBM, and RNA-PCA CBM---and how directly do these models differ in inter-hospital logit drift?
+    \item \emph{RQ3 (Stage~3 Driver Stability \& Concordance):} How stable are learned TF weights across institutional folds (including Fold~0), how stably do the Stage~2 composition-adjusted MSI drivers behave across folds and external CPTAC-2, and how concordant are H\&E predictions with measured bulk RNA?
 \end{itemize}
 
 \begin{table}[pos=tb]
 \centering
-\caption{Summary of benchmarks, comparators, and evaluation metrics across RQ1--RQ3 (plus Appendix~\ref{app:screening}).}
+\caption{Summary of benchmarks, comparators, and evaluation metrics across RQ1--RQ3 (and Appendix~\ref{app:sensitivity}).}
 \label{tab:exp_overview}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lp{3.4cm}p{4.8cm}p{4.4cm}@{}}
 \toprule
 \textbf{Research Question} & \textbf{Protocol} & \textbf{Models / Controls Compared} & \textbf{Primary Metrics} \\
 \midrule
-\textbf{RQ1: Target Space \& Composition Gate} (Stages~1--2) &
-5-fold site-disjoint CV (TCGA) and zero-shot external H\&E (CPTAC-2) &
+\textbf{RQ1: Target Space \& Composition Filter} (Stages~1--2) &
+5-fold site-disjoint CV (TCGA) and external H\&E-only transfer (CPTAC-2) &
 8 RNA-oracle baselines ($50$-seed random nulls, DoRothEA, Hallmarks, PCA/NMF, top genes, $z$-score); Ridge + GBDT composition nulls; matched random-regulon Stage~2 control &
 Inter-regulon matrix $r$, OOF $r$, separate $R^2_{\text{null}}/R^2_{\text{joint}}$, clipped $\Delta R^2_+$, $r_{\text{partial}}$, within-class $r$, matched pairs, BH-FDR $q < 0.05$ \\
 \addlinespace[0.3em]
-\textbf{RQ2: Linear CBM \& RNA-Supervision Isolation} (Stage~4) &
-Single unified float32 reference run on TCGA ($5$-fold site-disjoint) and zero-shot CPTAC-2 &
+\textbf{RQ2: Privileged RNA vs.\ Controls \& Logit Drift} (Stage~3) &
+Single unified float32 reference run on TCGA ($5$-fold site-disjoint) and external CPTAC-2 &
 CollecTRI TF-only CBM vs.\ $3$-seed ABMIL (raw \& site-$z$), fixed \& nested-CV direct linear probes, $100$-D image PCA, $3$-seed patient-permuted RNA, random-regulon CBM, RNA-PCA CBM, MeanPool-MLP &
-Pooled, per-fold mean ($\pm$ SD), macro-hospital AUROC, AUPRC, paired $95\%$ bootstrap CIs on $\Delta\text{AUROC}$ ($1{,}000$ site-block / patient resamples) \\
+Pooled AUROC, $5$-fold mean ($\pm$ SD), AUPRC, exploratory paired $95\%$ bootstrap CIs on $\Delta\text{AUROC}$, direct inter-hospital drift ($\Delta R^2_{\text{TSS}\mid y}$, $R^2_{\text{TSS}\mid\text{MSS}}$) \\
 \addlinespace[0.3em]
-\textbf{RQ3: Driver Auditability \& RNA Concordance} (Stage~4) &
-Fold-level weight stability, Stage~2 linkage, measured-RNA substitution &
-Fold~0 vs.\ Folds~1--4 weights; Stage~4 top-$10$ drivers vs.\ Stage~2 GBDT $q$; frozen head on $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; App.~\ref{app:screening} ablation \& Stage~3 screening &
-Weight correlation $r$, substitution AUROC, weighted \& unweighted patient $r$, top-$5$ sign concordance, Shapley variance share \\
+\textbf{RQ3: Driver Stability \& RNA Concordance} (Stage~3) &
+Fold-level weight stability, Stage~2 linkage, external driver consistency, measured-RNA substitution &
+Fold~0 vs.\ Folds~1--4 weights; Stage~3 top-$10$ drivers vs.\ Stage~2 GBDT $q$ and CPTAC-2 transfer; frozen head on $\hat{\mathbf{r}}_i$ vs.\ measured $\mathbf{r}_i$; App.~\ref{app:sensitivity} ablations &
+Weight correlation $r$, $5$-fold sign consistency, substitution AUROC, weighted \& unweighted patient $r$, top-$5$ sign concordance, Shapley variance share \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\paragraph{Non-Circular Endpoints and Paired Statistical Inference.}
-All evaluations target DNA- or pathology-defined endpoints harmonized across TCGA and CPTAC-2: MSI-H vs.\ MSS as the primary endpoint (TCGA $n = 575$ [$574$ RNA]; CPTAC-2 $n = 105$ [$24$ MSI-H / $81$ MSS]) and Pathologic Stage III/IV vs.\ I/II as a low-signal anatomical contrast (TCGA $n = 494$ [$493$ RNA]; CPTAC-2 $n = 106$). Paired $\Delta\text{AUROC}$ confidence intervals use $1{,}000$ hospital-block bootstraps on TCGA ($37$ TSS) and $1{,}000$ patient bootstraps on CPTAC-2; because Fold~0 comprises a single large center ($n = 171$), we also report unweighted $5$-fold mean AUROCs ($\pm$ SD), Fold~0-excluded metrics, and hospital-level macro-AUROCs. As a secondary benchmark reference aligned with clinical digital-pathology tolerances \cite{echle2020clinical}, we check whether paired $95\%$ CI lower bounds clear $-0.025$ relative to $3$-seed ABMIL, explicitly noting that with only $24$ external MSI-H cases on CPTAC-2 (CI widths $\approx 0.10$), external non-inferiority testing is statistically underpowered and interpreted cautiously alongside point estimates and CIs.
+\paragraph{Non-Circular Endpoints and Exploratory Paired Inference.}
+All evaluations target DNA- or pathology-defined endpoints harmonized across TCGA and CPTAC-2: MSI-H vs.\ MSS as the primary endpoint (TCGA $n = 575$ [$574$ RNA]; CPTAC-2 $n = 105$ [$24$ MSI-H / $81$ MSS]) and Pathologic Stage III/IV vs.\ I/II as a low-signal anatomical contrast (TCGA $n = 494$ [$493$ RNA]; CPTAC-2 $n = 106$). Paired $\Delta\text{AUROC}$ $95\%$ confidence intervals use $1{,}000$ hospital-block bootstraps on TCGA ($37$ TSS) and $1{,}000$ patient bootstraps on CPTAC-2. Because multiple comparator pairs are evaluated and CPTAC-2 contains only $24$ MSI-H cases (producing wide CIs of $\approx 0.10$), all paired CIs in Stage~3 are reported as \emph{exploratory and unadjusted for multiple comparisons}, and we intentionally refrain from claiming formal statistical non-inferiority on CPTAC-2. Because Fold~0 comprises a single large hospital ($n = 171$; $156$ MSI-labeled), we report unweighted $5$-fold mean AUROCs ($\pm$ SD) alongside pooled AUROCs in the main classification table, complemented by Fold~0-excluded metrics and hospital-level macro-AUROCs in Appendix~\ref{app:sensitivity}.

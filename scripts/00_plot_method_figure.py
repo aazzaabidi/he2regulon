@@ -309,7 +309,7 @@ def build_svg() -> str:
     # =========================================================================
     # STAGE 2 (TOP-RIGHT, TEAL): COMPOSITION-ADJUSTED VALIDATION GATE
     # =========================================================================
-    s.append('<text x="774" y="40" class="hdr-stage" style="fill:#0F766E">Stage 2: Composition-Adjusted Validation Gate</text>')
+    s.append('<text x="774" y="40" class="hdr-stage" style="fill:#0F766E">Stage 2: Composition-Adjusted Validation Filter</text>')
     s2y, s2h = 54, 152
 
     card(774, s2y, 198, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
@@ -324,36 +324,35 @@ def build_svg() -> str:
 
     card(1216, s2y, 198, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
     icon_cptac_globe_hosp(1278, s2y + 12)
-    text_lines(1315, s2y + 68, ["Zero-Shot External"], cls="box-t")
-    text_lines(1315, s2y + 88, ["CPTAC-2 (N = 106)", "Frozen H&E-Only,", "95% Patient CIs"], cls="box-s", dy=15)
+    text_lines(1315, s2y + 68, ["External Transfer"], cls="box-t")
+    text_lines(1315, s2y + 88, ["CPTAC-2 (N = 106)", "Frozen H&E-Only,", "Random Control"], cls="box-s", dy=15)
 
     s.append(f'<line x1="973" y1="{s2y+74}" x2="993" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
     s.append(f'<line x1="1193" y1="{s2y+74}" x2="1213" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
-    s.append('<text x="1094" y="226" text-anchor="middle" class="footnote">Biological Go/No-Go Gate: Morphological Signal Beyond Estimated Tissue Composition</text>')
+    s.append('<text x="1094" y="226" text-anchor="middle" class="footnote">Per-Target Diagnostic Filter: Morphological Signal Beyond Estimated Tissue Composition</text>')
 
     # Teal arrow from Hub -> Stage 2
     s.append(f'<path d="M{hx+hw},{hy+54} L730,{hy+54} Q742,{hy+54} 742,{hy+42} L742,{s2y+86} Q742,{s2y+74} 754,{s2y+74} L771,{s2y+74}" fill="none" stroke="#0D9488" stroke-width="3.2" marker-end="url(#arr-teal)"/>')
 
     # =========================================================================
-    # STAGE 3 (MIDDLE-RIGHT, ORANGE): LABEL-CONDITIONED & COUNTERFACTUAL AUDIT
+    # STAGE 3A (MIDDLE-RIGHT, ORANGE): REPRESENTATION CONTROLS & LOGIT DRIFT
     # =========================================================================
-    s.append('<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3 (Appendix A): Exploratory Post-Hoc Shortcut Screen</text>')
+    s.append('<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3A: Representation Controls &amp; Inter-Hospital Logit Drift</text>')
     s3y, s3h = 282, 166
 
     card(774, s3y, 182, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     icon_audit_scatter(827, s3y + 14)
-    s.append(f'<text x="865" y="{s3y+70}" text-anchor="middle" class="box-t">Global (ρ<tspan baseline-shift="sub" font-size="78%">audit</tspan>) &amp;</text>')
-    s.append(f'<text x="865" y="{s3y+86}" text-anchor="middle" class="box-t">Conditioned Audit</text>')
-    s.append(f'<text x="865" y="{s3y+106}" text-anchor="middle" class="box-s">corr(r<tspan baseline-shift="sub" font-size="78%">k</tspan>, s | y, site, c)</text>')
-    text_lines(865, s3y + 123, ["Separate MSI-H & MSS,", "95% Bootstrap CIs"], cls="box-s", dy=15)
+    text_lines(865, s3y + 70, ["Direct Logit Drift", "Across 36 Hospitals"], cls="box-t", dy=16)
+    s.append(f'<text x="865" y="{s3y+106}" text-anchor="middle" class="box-s">ΔR²(TSS | y) &amp;</text>')
+    text_lines(865, s3y + 123, ["Within-MSS R²(TSS)", "Label-Free Site-z"], cls="box-s", dy=15)
 
     card(980, s3y, 224, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
-    text_lines(1092, s3y + 24, ["Calibration & Counterfactuals"], cls="box-t")
+    text_lines(1092, s3y + 24, ["Unified Reference Controls"], cls="box-t")
     s.append(f'<line x1="992" y1="{s3y+34}" x2="1192" y2="{s3y+34}" stroke="#FDBA74" stroke-width="1"/>')
     bullets = [
-        ("#64748B", "Non-Degenerate Nulls:", "Within-Class, Site-Shift & Noise"),
-        ("#DC2626", "Counterfactual:", "Inject / Remove / Reverse"),
-        ("#0D9488", "Controls:", "2 Clean Archs & OOF Oracle"),
+        ("#64748B", "No-RNA Probes:", "Nested-CV, Fixed & Image-PCA"),
+        ("#DC2626", "Null & Black-Box:", "Permuted RNA & 3-Seed ABMIL"),
+        ("#0D9488", "RNA Alternates:", "Random-Regulon & RNA-PCA"),
     ]
     for idx_b, (bcol, bhead, bsub) in enumerate(bullets):
         by_b = s3y + 56 + idx_b * 36
@@ -363,8 +362,8 @@ def build_svg() -> str:
 
     card(1228, s3y, 186, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     icon_error_split(1289, s3y + 14)
-    text_lines(1321, s3y + 70, ["Error Dissection"], cls="box-t")
-    text_lines(1321, s3y + 92, ["Visual Errors (m ≥ 0)", "vs.", "Molecular Discordance", "(m < 0)"], cls="box-s", dy=15)
+    text_lines(1321, s3y + 70, ["Sensitivity Suite"], cls="box-t")
+    text_lines(1321, s3y + 92, ["Excl. Fold 0 (F1–F4)", "11-Hosp. Macro-AUROC", "K-Sweep & Ablation", "(Appendix A)"], cls="box-s", dy=15)
 
     s.append(f'<line x1="957" y1="{s3y+80}" x2="977" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
     s.append(f'<line x1="1205" y1="{s3y+80}" x2="1225" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
@@ -382,7 +381,7 @@ def build_svg() -> str:
     # =========================================================================
     # STAGE 4 (BOTTOM-RIGHT, NAVY BLUE): REGULON-GOVERNED CLASSIFIER & ZERO-SHOT
     # =========================================================================
-    s.append('<text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 4: Regulon-Governed Classifier &amp; Zero-Shot Test</text>')
+    s.append('<text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 3B: Cross-Fitted Linear CBM &amp; External Transfer</text>')
     s4y = 508
 
     # Primary Core Model (Upper Navy Box)
@@ -413,7 +412,7 @@ def build_svg() -> str:
     # Zero-Shot External Test (CPTAC-2)
     card(1250, s4y + 34, 164, 144, fill="#EFF6FF", stroke="#1E3A8A", sw=1.5, rx=10)
     icon_cptac_globe_hosp(1295, s4y + 48)
-    text_lines(1332, s4y + 104, ["Zero-Shot Visual Test", "(CPTAC-2)"], cls="box-t", dy=16, color="#1E3A8A")
+    text_lines(1332, s4y + 104, ["External Visual Test", "(CPTAC-2)"], cls="box-t", dy=16, color="#1E3A8A")
     text_lines(1332, s4y + 144, ["H&E-Only, Frozen", "N = 106 (MSI & Stage)"], cls="box-s", dy=15)
 
     # Connectors inside Stage 4

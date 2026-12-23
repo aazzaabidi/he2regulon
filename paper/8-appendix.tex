@@ -1,81 +1,17 @@
-\section{Exploratory Post-Hoc Shortcut Screening and Additional Sensitivity Analyses}
-\label{app:screening}
-
-\subsection{Stage~3: Exploratory Post-Hoc Shortcut-Screening Protocol and Audit-Space Comparison}
-\label{app:stage3}
-
-Given any frozen H\&E classifier $f_{\text{bb}} : \mathcal{B}_i \mapsto \hat{p}_i$ with continuous logit $s_i = \text{logit}(\hat{p}_i)$ evaluated on a held-out paired cohort $\mathcal{D}_{\text{audit}} = \{(\mathcal{B}_i, \mathbf{r}_i, y_i)\}_{i=1}^{N_{\text{audit}}}$, we define an exploratory post-hoc biological alignment screen. After OLS residualization of $\mathbf{c}_i$, within-center correlations between $r_{i,k}$ and $y_i$ ($\boldsymbol{\delta}_{\text{true}}$) or $s_i$ ($\boldsymbol{\delta}_{\text{pred}}$) are aggregated across centers ($n_c \ge 8$) via inverse-variance ($(n_c - 3)$-weighted) Fisher-$z$ meta-analysis to yield global alignment $\rho_{\text{audit}} = \text{corr}(\boldsymbol{\delta}_{\text{pred}}, \boldsymbol{\delta}_{\text{true}})$ ($300$ site-stratified label permutations). Because a non-biological shortcut correlated with $y_i$ inflates $\rho_{\text{audit}}$, we compute label-conditioned within-class partial correlations strictly inside each stratum $y \in \{0, 1\}$: letting $\mathbf{X}_{\text{cov}}^{(y)}$ contain an intercept, hospital indicators, and $\mathbf{c}_i$ for $y_i = y$, we form OLS-residualized regulons $\tilde{\mathbf{R}}^{(y)} = (\mathbf{I} - \mathbf{P}_{\text{cov}}^{(y)})\mathbf{R}^{(y)}$ and logits $\tilde{\mathbf{s}}^{(y)} = (\mathbf{I} - \mathbf{P}_{\text{cov}}^{(y)})\mathbf{s}^{(y)}$, compute $\rho_{\text{cond},k}^{(y)} = \text{corr}(\tilde{r}_{:,k}^{(y)}, \tilde{s}^{(y)})$, and evaluate $\rho_{\text{cond}}^{(y)} = \text{corr}(\boldsymbol{\rho}_{\text{cond}}^{(y)}, \boldsymbol{\delta}_{\text{true}})$ with $1{,}000$ Fisher-$z$ bias-corrected within-class patient bootstraps.
-
-\paragraph{Pre-Specified Screening Rule and Known Structural Limits.}
-We define an explicit screening rule prior to inspection: a classifier \emph{passes} biological alignment screening if and only if global $\rho_{\text{audit}} > 0$ ($p < 0.05$) \emph{and} both within-class $95\%$ CI lower bounds strictly exceed zero ($\rho_{\text{cond, low}}^{+} > 0$ and $\rho_{\text{cond, low}}^{-} > 0$). Two structural limitations of this screen must be emphasized: (i)~within-class hospital residualization annihilates any constant-per-hospital offset, making the screen blind to pure site-level logit shifts (such as the inter-hospital drift identified in ABMIL in Section~\ref{sec:res_stage4}) and rendering purely constant-per-site nulls mathematically degenerate; and (ii)~with $n = 95$ MSI-H cases, within-class CIs are wide, and hybrid learners combining an artifact with genuine residual morphology can still pass.
-
-\paragraph{Unified Calibration Results Across Non-Degenerate Regimes.}
-Table~\ref{tab:stage3_audit} and Figure~\ref{fig:stage3_audit} summarize the unified run on TCGA MSI-H ($n = 575$) using strictly non-degenerate controls (replacing any constant-per-hospital vector with noisy site-scanner shifts and random-noise nulls):
-\begin{itemize}
-    \item \emph{Clean black-box architectures pass:} $3$-seed ABMIL ($\rho_{\text{audit}} = 0.873$, $\rho_{\text{cond}}^{+} = 0.786$, $\rho_{\text{cond}}^{-} = 0.763$) and MeanPool-MLP ($0.827$, $0.656$, $0.649$) pass cleanly below the OOF RNA-oracle ($0.962$, $0.929$, $0.881$). The TF-only CBM ($0.903$, $0.826$, $0.808$) is circular by construction and serves solely as an internal sanity check.
-    \item \emph{Standalone artifacts, site-scanner shifts, random noise, and dominant shortcuts fail:} A continuous non-biological artifact varying widely within both MSI-H and MSS ($\text{SD} = 1.0$, AUROC $0.797$) fools global $\rho_{\text{audit}} = +0.778$ ($p = 0.003$) yet fails within-class screening ($\rho_{\text{cond}}^{+} = -0.029$, $\rho_{\text{cond}}^{-} = -0.243$). A hospital-level scanner shift with within-hospital slide noise (zero individual patient labels, AUROC $0.706$) fails across all three criteria ($\rho_{\text{audit}} = -0.256$, $p = 0.990$; both within-class CIs cross zero), as do random noise ($\rho_{\text{audit}} = -0.742$), reversed shortcuts ($\rho_{\text{audit}} = -0.891$; note $\rho_{\text{cond}}^{\pm}$ remains positive because the residual clean-logit component inside each class is unreversed), and dominant additive shortcuts ($\gamma \ge 0.8$: naive $\rho_{\text{audit}} = 0.965$ fooled while $\rho_{\text{cond}}^{+} = -0.019$ $[-0.397, +0.412]$ fails).
-    \item \emph{Documented hybrid boundary:} An end-to-end linear classifier trained on label-correlated stain-shifted Phikon-v2 embeddings loses $-0.227$ AUROC upon cue removal ($0.919 \to 0.692$), yet passes screening ($\rho_{\text{cond}}^{+} = 0.746$, $\rho_{\text{cond}}^{-} = 0.744$) because it also learned genuine morphology across the remaining $1{,}023$ dimensions. Moderate additive mixing ($\gamma = 0.6$, AUROC $0.961$) likewise remains just above zero ($\rho_{\text{cond}}^{+} = 0.388$ $[+0.011, +0.664]$).
-    \item \emph{Audit target-space comparison (CollecTRI vs.\ random regulons vs.\ RNA-PCA):} Running the identical Stage~3 audit using matched random regulons instead of CollecTRI produces the same pass/fail verdicts across all seven tested regimes but with weaker clean-model within-class alignment (ABMIL $\rho_{\text{cond}}^{+} = 0.601$ vs.\ $0.786$; MeanPool-MLP $0.317$ vs.\ $0.656$). By contrast, unsupervised $100$-D RNA-PCA fails completely even on clean black-box models (ABMIL $\rho_{\text{cond}}^{+} = 0.279$, $\rho_{\text{cond}}^{-} = 0.009$ $[-0.112, +0.147]$; MeanPool-MLP $0.031 / 0.047$) because orthogonal PCs dilute the MSI axis across low-variance components. CollecTRI thus provides the strongest signal-to-noise ratio among the three spaces for post-hoc screening.
-    \item \emph{Calibrated error dissection:} Using a strictly training-fold prevalence-matched threshold and cross-fitted bulk-RNA centroids, $3$-seed ABMIL makes $132/575$ ($23.0\%$; $69$ FP, $63$ FN) errors, partitioning $85/132$ ($64.4\%$) RNA-concordant visual failures ($m_i \ge 0$) from $47/132$ ($35.6\%$) molecularly discordant cases ($m_i < 0$; Figure~\ref{fig:stage3_audit}C; training-$F_1$ threshold: $165$ errors, $66.1\%$ vs.\ $33.9\%$). At the same prevalence-matched threshold, TF-only CBM makes $109/575$ ($19.0\%$; $56$ FP, $53$ FN) errors ($58.7\%$ visual vs.\ $41.3\%$ discordant).
-\end{itemize}
-
-\begin{figure}[pos=t]
-\centering
-\includegraphics[width=\textwidth]{figures/fig4_stage3_counterfactual_audit}
-\caption{Appendix exploratory Stage~3 post-hoc screening and calibrated error dissection on TCGA MSI-H ($n = 575$, unified reference run).
-(A)~Global $\rho_{\text{audit}}$ versus within-class $\rho_{\text{cond}}^{+}$ and $\rho_{\text{cond}}^{-}$ (Fisher-$z$ BC $95\%$ CIs) across nine non-degenerate regimes ($^*$TF-only CBM is a circular sanity check).
-(B)~Graded shortcut sweep ($\gamma \in [0, 1]$) contrasting fooled global $\rho_{\text{audit}}$ against attenuating $\rho_{\text{cond}}^{\pm}$.
-(C)~Cross-fitted bulk-RNA centroid margin $m_i$ across $132$ ($23.0\%$) $3$-seed ABMIL errors at the training-fold prevalence-matched threshold ($64.4\%$ visual vs.\ $35.6\%$ molecularly discordant).}
-\label{fig:stage3_audit}
-\end{figure}
-
-\begin{table}[pos=tb]
-\centering
-\caption{Unified Stage~3 post-hoc screening calibration across clean architectures, hybrid and standalone non-degenerate artifacts, graded shortcuts, random-noise null, and OOF RNA-oracle on TCGA MSI-H ($n = 575$). Decision follows the pre-specified rule: PASS iff $\rho_{\text{audit}} > 0$ ($p < 0.05$) and both $\rho_{\text{cond}}^{\pm}$ $95\%$ CIs strictly exceed zero.}
-\label{tab:stage3_audit}
-\renewcommand{\arraystretch}{1.1}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-\textbf{Audited Classifier Regime (CollecTRI Space)} & \textbf{AUROC} & \textbf{Global $\rho_{\text{audit}}$ ($p$)} & \textbf{Within MSI-H $\rho_{\text{cond}}^{+}$ [95\% CI]} & \textbf{Within MSS $\rho_{\text{cond}}^{-}$ [95\% CI]} & \textbf{Pre-Specified Rule} \\
-\midrule
-RNA-Oracle Ceiling (5-fold OOF) & 0.906 & $+0.962$ (0.003) & $+0.929$ [$+0.880$, $+0.949$] & $+0.881$ [$+0.847$, $+0.905$] & PASS (upper ref.) \\
-Clean TF-Only CBM (circular check)$^\ddagger$ & 0.785 & $+0.903$ (0.003) & $+0.826$ [$+0.711$, $+0.884$] & $+0.808$ [$+0.740$, $+0.854$] & PASS (circular) \\
-Clean ABMIL (3-seed Ens.) & 0.674 & $+0.873$ (0.003) & $+0.786$ [$+0.601$, $+0.866$] & $+0.763$ [$+0.681$, $+0.816$] & PASS \\
-Clean MeanPool-MLP (2nd arch.) & 0.620 & $+0.827$ (0.003) & $+0.656$ [$+0.260$, $+0.802$] & $+0.649$ [$+0.463$, $+0.754$] & PASS \\
-\midrule
-Trained Stain Hybrid (Cue Present)$^\dagger$ & 0.919 & $+0.950$ (0.003) & $+0.746$ [$+0.568$, $+0.830$] & $+0.744$ [$+0.602$, $+0.827$] & PASS (hybrid limit) \\
-Trained Stain Hybrid (Cue Removed) & 0.692 & $+0.858$ (0.003) & $+0.775$ [$+0.617$, $+0.854$] & $+0.723$ [$+0.601$, $+0.801$] & PASS (residual bio.) \\
-Within-Class Artifact Only & 0.797 & $+0.778$ (0.003) & $-0.029$ [$-0.436$, $+0.432$] & $-0.243$ [$-0.486$, $+0.105$] & FAIL (flagged) \\
-Site-Scanner Shift + Noise (no $y_i$) & 0.706 & $-0.256$ (0.990) & $+0.203$ [$-0.162$, $+0.498$] & $-0.084$ [$-0.447$, $+0.325$] & FAIL (flagged) \\
-Random Noise Null (non-degenerate) & 0.430 & $-0.742$ (1.000) & $-0.448$ [$-0.699$, $-0.099$] & $-0.358$ [$-0.634$, $+0.057$] & FAIL (flagged) \\
-\midrule
-Graded Shortcut ($\gamma = 0.4$) & 0.888 & $+0.933$ (0.003) & $+0.662$ [$+0.380$, $+0.802$] & $+0.716$ [$+0.584$, $+0.797$] & PASS (moderate) \\
-Graded Shortcut ($\gamma = 0.6$) & 0.961 & $+0.956$ (0.003) & $+0.388$ [$+0.011$, $+0.664$] & $+0.602$ [$+0.336$, $+0.750$] & PASS (attenuated) \\
-Graded Shortcut ($\gamma = 0.8$) & 0.980 & $+0.965$ (0.003) & $-0.019$ [$-0.397$, $+0.412$] & $+0.268$ [$-0.117$, $+0.581$] & FAIL (flagged) \\
-Graded Shortcut ($\gamma = 1.0$) & 0.976 & $+0.954$ (0.003) & $-0.304$ [$-0.590$, $+0.133$] & $-0.201$ [$-0.523$, $+0.254$] & FAIL (flagged) \\
-Counterfactual: Shortcut Reversed & 0.046 & $-0.891$ (1.000) & $+0.511$ [$+0.140$, $+0.703$] & $+0.548$ [$+0.224$, $+0.729$] & FAIL (reversed) \\
-\bottomrule
-\end{tabular}%
-}
-\par\smallskip
-{\footnotesize \raggedright $^\dagger$Illustrates the hybrid false-negative boundary: removing the rank-$1$ stain cue drops AUROC by $-0.227$, yet genuine residual morphology ($0.692$ AUROC) preserves positive within-class alignment. $^\ddagger$Circular internal sanity check.\par}
-\end{table}
-
-\subsection{Additional Stage~4 Sensitivity Checks and Comparative Concept Ablation}
+\section{Additional Stage~3 Sensitivity and Comparative Concept-Ablation Analyses}
 \label{app:sensitivity}
 
-All sensitivity checks below originate from the exact same unified reference run as Table~\ref{tab:stage4_classification}:
+All sensitivity checks below originate from the exact same unified deterministic reference run as Table~\ref{tab:stage3_classification} (frozen float32 Phikon-v2 slide cache, a-priori $C = 0.25$ ElasticNet heads):
 \begin{itemize}
-    \item \emph{Excluding Fold~0 (Folds~1--4; $n = 419$, $65$ MSI-H, $35$ hospitals):} Model ordering persists unchanged: RNA-PCA CBM ($0.804$), random-regulon CBM ($0.779$), nested-CV linear probe ($0.771$), CollecTRI TF-only CBM ($0.769$), fixed linear probe ($0.738$), $100$-D image PCA ($0.700$), $3$-seed raw ABMIL ($0.665$), and MeanPool-MLP ($0.625$).
-    \item \emph{Hospital-level macro-AUROC ($11$ TCGA centers with $\ge 2$ MSI-H and $\ge 2$ MSS):} Within individual hospitals (high per-site dispersion from small sample sizes), $3$-seed ABMIL averages $0.790 \pm 0.096$, closely matching CollecTRI TF-only ($0.809 \pm 0.073$), nested-CV linear probing ($0.815 \pm 0.121$), fixed linear probing ($0.792 \pm 0.114$), random-regulon ($0.787 \pm 0.118$), and RNA-PCA ($0.839 \pm 0.073$).
-    \item \emph{Unified $C = 0.25$ concept-pool sweep ($K \in \{25, 50, 75, 100\}$):} Active CollecTRI concepts scale from $19.8$ to $36.8$, $49.8$, and $64.0$, yielding TCGA pooled AUROCs of $0.757, 0.796, 0.787, 0.785$ and CPTAC-2 ensemble AUROCs of $0.923, 0.929, 0.918, 0.936$ (single-fold means $0.900, 0.908, 0.897, 0.910$), confirming lower accuracy at $K = 25$ and broadly stable performance for $K \in [50, 100]$.
-    \item \emph{Comparative concept ablation across all three RNA bottlenecks (Table~\ref{tab:comparative_ablation}):} Zeroing the top-$10$ absolute-weight concepts per fold drops TCGA AUROC by $-0.283$ (CollecTRI), $-0.194$ (random-regulon), and $-0.308$ (RNA-PCA), confirming that top-$k$ ablation sensitivity is a generic mechanical property of sparse linear heads. However, CollecTRI retains far more visually predictable concepts after inner-CV gating ($64.0$ vs.\ $18.8$ random and $7.0$ RNA-PCA), yielding much lower random-$10$ ablation sensitivity ($-0.044$ vs.\ $-0.112$ and $-0.308$).
+    \item \emph{Excluding Fold~0 (Folds~1--4; $n = 419$, $65$ MSI-H, $35$ hospitals):} Because Fold~0 comprises a single large contributing center ($n = 171$; $156$ MSI-labeled), we re-evaluate pooled AUROC strictly across Folds~1--4. Model ordering persists unchanged: RNA-PCA CBM ($0.804$), random-regulon CBM ($0.779$), nested-CV linear probe ($0.771$), CollecTRI TF-only CBM ($0.769$), fixed linear probe ($0.738$), $100$-D image PCA ($0.700$), $3$-seed raw ABMIL ($0.665$), and MeanPool-MLP ($0.625$).
+    \item \emph{Hospital-level macro-AUROC ($11$ TCGA centers with $\ge 2$ MSI-H and $\ge 2$ MSS):} Within individual hospitals (high per-site dispersion due to small sample sizes), $3$-seed ABMIL averages $0.790 \pm 0.096$, closely matching CollecTRI TF-only ($0.809 \pm 0.073$), nested-CV linear probing ($0.815 \pm 0.121$), fixed linear probing ($0.792 \pm 0.114$), random-regulon ($0.787 \pm 0.118$), and RNA-PCA ($0.839 \pm 0.073$). This confirms that raw ABMIL's lower pooled TCGA AUROC ($0.674$) stems from cross-hospital logit drift rather than inferior within-hospital discrimination.
+    \item \emph{Unified $C = 0.25$ concept-pool sweep ($K \in \{25, 50, 75, 100\}$):} Active CollecTRI concepts scale from $19.8$ to $36.8$, $49.8$, and $64.0$, yielding TCGA pooled AUROCs of $0.757, 0.796, 0.787, 0.785$ and external CPTAC-2 ensemble AUROCs of $0.923, 0.929, 0.918, 0.936$ (single-fold means $0.900, 0.908, 0.897, 0.910$), showing lower TCGA accuracy at $K = 25$ and stable performance across $K \in [50, 100]$.
+    \item \emph{Comparative concept ablation across all three RNA bottlenecks (Table~\ref{tab:comparative_ablation}):} Zeroing the top-$10$ absolute-weight concepts per fold drops TCGA AUROC by $-0.283$ (CollecTRI), $-0.194$ (random-regulon), and $-0.308$ (RNA-PCA), confirming that steep top-$k$ ablation sensitivity is a generic mechanical property of sparse regularized linear heads rather than CollecTRI specificity. Because CollecTRI retains more visually predictable targets after inner-CV gating ($64.0$ vs.\ $18.8$ random and $7.0$ RNA-PCA), it exhibits lower sensitivity to random-$10$ concept removal ($-0.044$ vs.\ $-0.112$ and $-0.308$).
 \end{itemize}
 
 \begin{table}[pos=tb]
 \centering
-\caption{Unified comparative concept-ablation sensitivity ($k = 10, 20$), weight concentration ($\ell_1 / \ell_2$ norm share), single-fold CPTAC-2 AUROC, and label-free site-$z$ recalibration from the exact same reference run as Table~\ref{tab:stage4_classification} (unified $C = 0.25$ head).}
+\caption{Unified comparative concept-ablation sensitivity ($k = 10, 20$), weight concentration ($\ell_1 / \ell_2$ norm share), single-fold CPTAC-2 AUROC, and label-free site-$z$ recalibration from the exact same reference run as Table~\ref{tab:stage3_classification} (unified $C = 0.25$ head).}
 \label{tab:comparative_ablation}
 \renewcommand{\arraystretch}{1.12}
 \resizebox{\textwidth}{!}{%

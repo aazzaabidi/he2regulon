@@ -212,7 +212,7 @@
 <text x="664" y="168" text-anchor="middle" class="pill" style="fill:#6D28D9">Privileged Supervision</text>
 <text x="664" y="183" text-anchor="middle" class="pill" style="fill:#6D28D9">(Train Only)</text>
 <path d="M528,630 L542,630 Q554,630 554,616 L554,488" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#arr-blue)"/>
-<text x="774" y="40" class="hdr-stage" style="fill:#0F766E">Stage 2: Composition-Adjusted Validation Gate</text>
+<text x="774" y="40" class="hdr-stage" style="fill:#0F766E">Stage 2: Composition-Adjusted Validation Filter</text>
 <rect x="774" y="54" width="198" height="152" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
 <circle cx="840" cy="78" r="7" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.2"/>
 <circle cx="840" cy="78" r="3" fill="#6D28D9"/>
@@ -268,15 +268,15 @@
 <rect x="1336" y="89" width="4" height="7" fill="#1E3A8A"/>
 <circle cx="1350" cy="74" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="1.2"/>
 <polyline points="1347,74 1349.2,76.3 1353.2,71.8" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1315" y="122" text-anchor="middle" class="box-t">Zero-Shot External</text>
+<text x="1315" y="122" text-anchor="middle" class="box-t">External Transfer</text>
 <text x="1315" y="142" text-anchor="middle" class="box-s">CPTAC-2 (N = 106)</text>
 <text x="1315" y="157" text-anchor="middle" class="box-s">Frozen H&amp;E-Only,</text>
-<text x="1315" y="172" text-anchor="middle" class="box-s">95% Patient CIs</text>
+<text x="1315" y="172" text-anchor="middle" class="box-s">Random Control</text>
 <line x1="973" y1="128" x2="993" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
 <line x1="1193" y1="128" x2="1213" y2="128" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
-<text x="1094" y="226" text-anchor="middle" class="footnote">Biological Go/No-Go Gate: Morphological Signal Beyond Estimated Tissue Composition</text>
+<text x="1094" y="226" text-anchor="middle" class="footnote">Per-Target Diagnostic Filter: Morphological Signal Beyond Estimated Tissue Composition</text>
 <path d="M698,326 L730,326 Q742,326 742,314 L742,140 Q742,128 754,128 L771,128" fill="none" stroke="#0D9488" stroke-width="3.2" marker-end="url(#arr-teal)"/>
-<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3 (Appendix A): Exploratory Post-Hoc Shortcut Screen</text>
+<text x="774" y="268" class="hdr-stage" style="fill:#C2410C">Stage 3A: Representation Controls &amp; Inter-Hospital Logit Drift</text>
 <rect x="774" y="282" width="182" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
 <line x1="827" y1="326" x2="861" y2="326" stroke="#475569" stroke-width="1.2"/>
 <line x1="827" y1="298" x2="827" y2="326" stroke="#475569" stroke-width="1.2"/>
@@ -291,34 +291,34 @@
 <line x1="869" y1="298" x2="869" y2="326" stroke="#475569" stroke-width="1.2"/>
 <line x1="873" y1="318" x2="899" y2="304" stroke="#DC2626" stroke-width="1.5"/>
 <line x1="873" y1="323" x2="899" y2="312" stroke="#2563EB" stroke-width="1.5"/>
-<text x="865" y="352" text-anchor="middle" class="box-t">Global (ρ<tspan baseline-shift="sub" font-size="78%">audit</tspan>) &amp;</text>
-<text x="865" y="368" text-anchor="middle" class="box-t">Conditioned Audit</text>
-<text x="865" y="388" text-anchor="middle" class="box-s">corr(r<tspan baseline-shift="sub" font-size="78%">k</tspan>, s | y, site, c)</text>
-<text x="865" y="405" text-anchor="middle" class="box-s">Separate MSI-H &amp; MSS,</text>
-<text x="865" y="420" text-anchor="middle" class="box-s">95% Bootstrap CIs</text>
+<text x="865" y="352" text-anchor="middle" class="box-t">Direct Logit Drift</text>
+<text x="865" y="368" text-anchor="middle" class="box-t">Across 36 Hospitals</text>
+<text x="865" y="388" text-anchor="middle" class="box-s">ΔR²(TSS | y) &amp;</text>
+<text x="865" y="405" text-anchor="middle" class="box-s">Within-MSS R²(TSS)</text>
+<text x="865" y="420" text-anchor="middle" class="box-s">Label-Free Site-z</text>
 <rect x="980" y="282" width="224" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
-<text x="1092" y="306" text-anchor="middle" class="box-t">Calibration &amp; Counterfactuals</text>
+<text x="1092" y="306" text-anchor="middle" class="box-t">Unified Reference Controls</text>
 <line x1="992" y1="316" x2="1192" y2="316" stroke="#FDBA74" stroke-width="1"/>
 <circle cx="998" cy="334.5" r="4" fill="#64748B"/>
-<text x="1008" y="338" class="box-t" style="font-size:11.4px">Non-Degenerate Nulls:</text>
-<text x="1008" y="353" class="box-s" style="font-size:10.5px">Within-Class, Site-Shift &amp; Noise</text>
+<text x="1008" y="338" class="box-t" style="font-size:11.4px">No-RNA Probes:</text>
+<text x="1008" y="353" class="box-s" style="font-size:10.5px">Nested-CV, Fixed &amp; Image-PCA</text>
 <circle cx="998" cy="370.5" r="4" fill="#DC2626"/>
-<text x="1008" y="374" class="box-t" style="font-size:11.4px">Counterfactual:</text>
-<text x="1008" y="389" class="box-s" style="font-size:10.5px">Inject / Remove / Reverse</text>
+<text x="1008" y="374" class="box-t" style="font-size:11.4px">Null &amp; Black-Box:</text>
+<text x="1008" y="389" class="box-s" style="font-size:10.5px">Permuted RNA &amp; 3-Seed ABMIL</text>
 <circle cx="998" cy="406.5" r="4" fill="#0D9488"/>
-<text x="1008" y="410" class="box-t" style="font-size:11.4px">Controls:</text>
-<text x="1008" y="425" class="box-s" style="font-size:10.5px">2 Clean Archs &amp; OOF Oracle</text>
+<text x="1008" y="410" class="box-t" style="font-size:11.4px">RNA Alternates:</text>
+<text x="1008" y="425" class="box-s" style="font-size:10.5px">Random-Regulon &amp; RNA-PCA</text>
 <rect x="1228" y="282" width="186" height="166" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
 <line x1="1321" y1="298" x2="1321" y2="326" stroke="#475569" stroke-width="1.4" stroke-dasharray="2,2"/>
 <rect x="1297" y="301" width="21" height="6" rx="1.5" fill="#2563EB"/>
 <rect x="1306" y="310" width="12" height="6" rx="1.5" fill="#60A5FA"/>
 <rect x="1324" y="306" width="22" height="6" rx="1.5" fill="#EA580C"/>
 <rect x="1324" y="316" width="14" height="6" rx="1.5" fill="#FB923C"/>
-<text x="1321" y="352" text-anchor="middle" class="box-t">Error Dissection</text>
-<text x="1321" y="374" text-anchor="middle" class="box-s">Visual Errors (m ≥ 0)</text>
-<text x="1321" y="389" text-anchor="middle" class="box-s">vs.</text>
-<text x="1321" y="404" text-anchor="middle" class="box-s">Molecular Discordance</text>
-<text x="1321" y="419" text-anchor="middle" class="box-s">(m &lt; 0)</text>
+<text x="1321" y="352" text-anchor="middle" class="box-t">Sensitivity Suite</text>
+<text x="1321" y="374" text-anchor="middle" class="box-s">Excl. Fold 0 (F1–F4)</text>
+<text x="1321" y="389" text-anchor="middle" class="box-s">11-Hosp. Macro-AUROC</text>
+<text x="1321" y="404" text-anchor="middle" class="box-s">K-Sweep &amp; Ablation</text>
+<text x="1321" y="419" text-anchor="middle" class="box-s">(Appendix A)</text>
 <line x1="957" y1="362" x2="977" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
 <line x1="1205" y1="362" x2="1225" y2="362" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>
 <line x1="698" y1="362" x2="771" y2="362" stroke="#D97706" stroke-width="3.2" marker-end="url(#arr-orange)"/>
@@ -339,7 +339,7 @@
 <text x="649.0" y="631" text-anchor="middle" class="box-t">Independent Frozen</text>
 <text x="649.0" y="646" text-anchor="middle" class="box-t">Black-Box Classifiers</text>
 <text x="649.0" y="665" text-anchor="middle" class="box-s">(ABMIL / MeanPool-MLP)</text>
-<text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 4: Regulon-Governed Classifier &amp; Zero-Shot Test</text>
+<text x="774" y="494" class="hdr-stage" style="fill:#1E3A8A">Stage 3B: Cross-Fitted Linear CBM &amp; External Transfer</text>
 <rect x="774" y="508" width="248" height="110" rx="10" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2.2" filter="url(#shadow)"/>
 <text x="898" y="532" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Primary: Cross-Fitted Linear</text>
 <text x="898" y="548" text-anchor="middle" class="box-t" style="fill:#1E3A8A">TF-Only CBM (Ŷ = W·R̂)</text>
@@ -386,7 +386,7 @@
 <rect x="1353" y="579" width="4" height="7" fill="#1E3A8A"/>
 <circle cx="1367" cy="564" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="1.2"/>
 <polyline points="1364,564 1366.2,566.3 1370.2,561.8" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1332" y="612" text-anchor="middle" class="box-t" style="fill:#1E3A8A">Zero-Shot Visual Test</text>
+<text x="1332" y="612" text-anchor="middle" class="box-t" style="fill:#1E3A8A">External Visual Test</text>
 <text x="1332" y="628" text-anchor="middle" class="box-t" style="fill:#1E3A8A">(CPTAC-2)</text>
 <text x="1332" y="652" text-anchor="middle" class="box-s">H&amp;E-Only, Frozen</text>
 <text x="1332" y="667" text-anchor="middle" class="box-s">N = 106 (MSI &amp; Stage)</text>

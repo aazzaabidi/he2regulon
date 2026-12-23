@@ -1,0 +1,127 @@
+{
+  "note": "Direct inter-hospital logit drift computed on OOF TCGA MSI-H logits (n=575; MSS n=480; 36 hospitals, 20 with >=5 MSS)",
+  "logit_drift": {
+    "tf_only": {
+      "oof_auroc": 0.7846,
+      "delta_r2_tss_given_y": 0.1424,
+      "delta_r2_fold_given_y": 0.0249,
+      "within_mss_r2_tss": 0.1932,
+      "within_mss_hosp_mean_sd_ge5": 0.5153,
+      "within_mss_hosp_mean_range_ge5": 1.7537
+    },
+    "pca_cbm": {
+      "oof_auroc": 0.8127,
+      "delta_r2_tss_given_y": 0.1335,
+      "delta_r2_fold_given_y": 0.0489,
+      "within_mss_r2_tss": 0.1979,
+      "within_mss_hosp_mean_sd_ge5": 0.4611,
+      "within_mss_hosp_mean_range_ge5": 1.6455
+    },
+    "random_regulon_cbm": {
+      "oof_auroc": 0.8059,
+      "delta_r2_tss_given_y": 0.1129,
+      "delta_r2_fold_given_y": 0.0237,
+      "within_mss_r2_tss": 0.1444,
+      "within_mss_hosp_mean_sd_ge5": 0.39,
+      "within_mss_hosp_mean_range_ge5": 1.3556
+    },
+    "linear_probe_fixed": {
+      "oof_auroc": 0.7424,
+      "delta_r2_tss_given_y": 0.2223,
+      "delta_r2_fold_given_y": 0.0399,
+      "within_mss_r2_tss": 0.3117,
+      "within_mss_hosp_mean_sd_ge5": 0.7202,
+      "within_mss_hosp_mean_range_ge5": 2.5319
+    },
+    "abmil_seed42": {
+      "oof_auroc": 0.7009,
+      "delta_r2_tss_given_y": 0.3814,
+      "delta_r2_fold_given_y": 0.1806,
+      "within_mss_r2_tss": 0.4592,
+      "within_mss_hosp_mean_sd_ge5": 0.9019,
+      "within_mss_hosp_mean_range_ge5": 3.6706
+    },
+    "meanpool_mlp": {
+      "oof_auroc": 0.6199,
+      "delta_r2_tss_given_y": 0.5052,
+      "delta_r2_fold_given_y": 0.1409,
+      "within_mss_r2_tss": 0.6008,
+      "within_mss_hosp_mean_sd_ge5": 0.9219,
+      "within_mss_hosp_mean_range_ge5": 3.4665
+    }
+  },
+  "driver_stability": {
+    "HNF4A": {
+      "tcga_fold_r_with_msi": [
+        -0.5357,
+        -0.253,
+        -0.2087,
+        -0.2599,
+        -0.4965
+      ],
+      "tcga_mean_fold_r": -0.3508,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": -0.4856
+    },
+    "NR1H4": {
+      "tcga_fold_r_with_msi": [
+        -0.4657,
+        -0.3926,
+        -0.3796,
+        -0.1249,
+        -0.5435
+      ],
+      "tcga_mean_fold_r": -0.3813,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": -0.5122
+    },
+    "NR0B2": {
+      "tcga_fold_r_with_msi": [
+        0.3014,
+        0.0955,
+        0.1456,
+        0.3019,
+        0.3985
+      ],
+      "tcga_mean_fold_r": 0.2486,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": 0.239
+    },
+    "NR1H3": {
+      "tcga_fold_r_with_msi": [
+        -0.0593,
+        -0.2624,
+        -0.1932,
+        -0.1797,
+        -0.171
+      ],
+      "tcga_mean_fold_r": -0.1731,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": -0.1999
+    },
+    "IRF1": {
+      "tcga_fold_r_with_msi": [
+        0.5845,
+        0.3089,
+        0.3801,
+        0.1053,
+        0.4271
+      ],
+      "tcga_mean_fold_r": 0.3612,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": 0.5292
+    },
+    "MYC": {
+      "tcga_fold_r_with_msi": [
+        0.2861,
+        0.2995,
+        0.419,
+        0.2689,
+        0.5261
+      ],
+      "tcga_mean_fold_r": 0.3599,
+      "sign_consistent_folds": "5/5",
+      "cptac_r_with_msi": 0.5538
+    }
+  }
+}

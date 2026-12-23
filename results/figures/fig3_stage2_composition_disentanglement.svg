@@ -424,7 +424,7 @@
 <rect x="668" y="456" width="628" height="32" rx="10" fill="#EA580C" fill-opacity="0.10"/>
 <line x1="668" y1="488" x2="1296" y2="488" stroke="#E2E8F0" stroke-width="1"/>
 <text x="682" y="477" class="pbadge">d</text>
-<text x="702" y="477" class="ptitle">Zero-Shot External Transfer on CPTAC-2 (N = 106, Top 16 TFs)</text>
+<text x="702" y="477" class="ptitle">External H&amp;E-Only Transfer on CPTAC-2 (N = 106, Top 16 TFs)</text>
 <rect x="750" y="504" width="518" height="316" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
 <line x1="750.0" y1="504" x2="750.0" y2="820" stroke="#E2E8F0" stroke-width="1"/>
 <text x="750.0" y="835" text-anchor="middle" class="tick">0.0</text>
@@ -555,5 +555,5 @@
 <text x="784" y="550" class="tiny">Also sig. TCGA Ridge &amp; GBDT (38)</text>
 <circle cx="774" cy="562" r="4" fill="#EA580C"/>
 <text x="784" y="566" class="tiny">Other top external TFs</text>
-<text x="1009.0" y="858" text-anchor="middle" class="axis">External Zero-Shot Pearson r on CPTAC-2 (95% Patient CI)</text>
+<text x="1009.0" y="858" text-anchor="middle" class="axis">External H&amp;E-Only Pearson r on CPTAC-2 (95% Patient CI)</text>
 </svg>

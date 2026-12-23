@@ -1,5 +1,5 @@
-- Privileged bulk RNA trains H&E-only transcription factor regulon predictors.
-- 46/100 CollecTRI regulons exceed linear and nonlinear composition controls.
-- RNA-supervised bottlenecks beat direct H&E probes on external CPTAC-2 transfer.
-- Inter-site logit stability explains most pooled CBM gains over black-box ABMIL.
-- Label-conditioned auditing flags dominant shortcuts that fool global alignment.
+- Privileged bulk-RNA supervision stabilizes linear H&E models across hospitals.
+- RNA-supervised bottlenecks cut inter-hospital logit variance 2.7x vs. ABMIL.
+- Paired RNA beats direct H&E linear probes on external CPTAC-2 transfer (+0.079).
+- 46/100 CollecTRI regulons pass Ridge and GBDT composition nulls (57/100 random).
+- Random-regulon and RNA-PCA bottlenecks match CollecTRI accuracy on MSI-H.
