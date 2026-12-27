@@ -194,6 +194,7 @@ def evaluate_composition_disentanglement(
     r_gate: float = 0.30,
     n_boot: int = 1000,
     seed: int = 42,
+    R_pred_nested_tr_by_fold: dict[int, np.ndarray] | None = None,
 ) -> list[dict[str, Any]]:
     """Run strictly out-of-fold Ridge AND nonlinear GBDT Delta R^2, residual R^2,
     within-class correlations (MSI-H vs MSS), matched-pairs, and site-block bootstrap."""
@@ -233,16 +234,21 @@ def evaluate_composition_disentanglement(
             tr = folds != vf
             va = folds == vf
 
-            # Linear Ridge composition null & joint model
+            # Linear Ridge composition null & joint model (strictly nested inner-CV r_hat on tr when provided!)
+            yhat_tr = (
+                R_pred_nested_tr_by_fold[int(vf)][:, k].astype(np.float64)
+                if R_pred_nested_tr_by_fold is not None and int(vf) in R_pred_nested_tr_by_fold
+                else yhat[tr]
+            )
             w_m, b_m, mx_m, sx_m = fit_ridge_cv(C_comp[tr], y[tr], folds[tr])
             null_ridge_oof[va] = predict_ridge(C_comp[va], w_m, b_m, mx_m, sx_m)
 
-            X_joint_tr = np.column_stack([yhat[tr], C_comp[tr]])
+            X_joint_tr = np.column_stack([yhat_tr, C_comp[tr]])
             X_joint_va = np.column_stack([yhat[va], C_comp[va]])
             w_g, b_g, mx_g, sx_g = fit_ridge_cv(X_joint_tr, y[tr], folds[tr])
             joint_ridge_oof[va] = predict_ridge(X_joint_va, w_g, b_g, mx_g, sx_g)
 
-            w_h, b_h, mx_h, sx_h = fit_ridge_cv(C_comp[tr], yhat[tr], folds[tr])
+            w_h, b_h, mx_h, sx_h = fit_ridge_cv(C_comp[tr], yhat_tr, folds[tr])
             res_true_oof[va] = y[va] - null_ridge_oof[va]
             res_pred_oof[va] = yhat[va] - predict_ridge(C_comp[va], w_h, b_h, mx_h, sx_h)
 

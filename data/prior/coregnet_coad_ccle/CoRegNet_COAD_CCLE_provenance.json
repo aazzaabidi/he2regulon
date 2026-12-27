@@ -1,0 +1,54 @@
+{
+  "network_name": "CoRegNet-COAD (CCLE)",
+  "source_object": "inst/data/coad_refinedGRN.rda (class coregnet)",
+  "training_cohort": "DepMap/CCLE colorectal cancer cell lines (74 lines, ACH-...; 19,221 genes x 74 samples)",
+  "inference_method": "CoRegNet / hLICORN_fast cooperative GRN inference refined with ChIP/TFBS and PPI evidence",
+  "tcga_coad_read_overlap": 0,
+  "cptac2_overlap": 0,
+  "tme_bulk_confounding": false,
+  "collectri_dorothea_decoupler_used": false,
+  "annotation_only_metadata": "is_lambert_tf and tf_dbd joined from Lambert et al., Cell 2018 (metadata only; no edges added)",
+  "inference_parameters": {
+    "minGeneSupport": 0.2,
+    "maxCoreg": 3,
+    "minCoregSupport": 0.15,
+    "searchThresh": 0.3333,
+    "nGRN": 100
+  },
+  "evidence_enrichment": {
+    "tfbs_df": {
+      "evidence_type": "regulatory",
+      "common_genes": 6038,
+      "common_regulators": 353,
+      "common_evidences": 6861,
+      "enrichment_fold": 10.705,
+      "p_value": 0
+    },
+    "ppi_df": {
+      "evidence_type": "regulatory",
+      "common_genes": 6000,
+      "common_regulators": 609,
+      "common_evidences": 1255,
+      "enrichment_fold": 9.95,
+      "p_value": 0
+    }
+  },
+  "counts": {
+    "grn_target_models": 6374,
+    "directed_edges": 25496,
+    "unique_tfs": 668,
+    "lambert_tfs": 386,
+    "unique_targets": 6374,
+    "pct_activating": 52.09,
+    "pct_repressing": 47.91,
+    "pct_tfbs_supported": 26.91,
+    "tfs_min10_each": 165,
+    "tfs_strict_gt10_each": 156,
+    "tfs_min5_each": 238,
+    "lambert_tfs_min10_each": 117,
+    "cooperative_pairs_total": 2840,
+    "cooperative_pairs_padj05": 722,
+    "cooperative_pairs_ppi": 344
+  },
+  "primary_references": ["Nicolle R, Radvanyi F, Elati M. CoRegNet: reconstruction and integrated analysis of co-regulatory networks. Bioinformatics 2015;31(18):3066-3068.", "Bernhard C, Geles K, Pawlak G, et al. A coregulatory influence map of glioblastoma heterogeneity and plasticity. npj Precision Oncology 2025;9:110.", "Moreno-Vega A, Zambrano M, Estrada-Virrueta L, et al. FGFR3-driven gene regulatory network analysis reveals a protumoral role for p63 in luminal bladder tumors. J Clin Invest 2026;136:e193280."]
+}

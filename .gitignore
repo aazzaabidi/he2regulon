@@ -31,6 +31,7 @@ results/**/fair_benchmark_arrays.npz
 results/**/oof_and_cptac_predictions.npz
 results/**/unified_stage3_4_arrays.npz
 results/v4_real_results/
+results/CoRegNet_COAD_CCLE_he2regulon_bundle/
 results/*.zip
 paper/overleaf_ready/
 paper/overleaf_upload_bundle.zip
