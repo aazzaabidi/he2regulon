@@ -23,7 +23,7 @@ We organize our empirical evaluation around three research questions (RQ1--RQ3, 
 Inter-TF matrix $r$, OOF $r$, separate $R^2_{\text{null}}/R^2_{\text{joint}}$, clipped $\Delta R^2_+$, $r_{\text{partial}}$, within-class $r$, $1{,}000$-resample BH-FDR $q < 0.05$ \\
 \addlinespace[0.3em]
 \textbf{RQ2: Multi-Endpoint H\&E Classification \& Logit Drift} (Stage~3) &
-Single unified float32 reference run across $6$ endpoints on TCGA and strict zero-shot CPTAC-2 &
+Single unified float32 reference run across $6$ endpoints on TCGA and external CPTAC-2 (no supervised access) &
 CoRegNet CBMs ($C=0.25$, nested-CV, rank-Welch, $+$co-regulators, Lambert, $20$-mod) vs.\ RNA-PCA, random-CoRegNet, fixed/nested/$L_2$ probes, image PCA ($7/10/20/100$D), $3$-seed permuted RNA, MeanPool-MLP, $3$-seed ABMIL (AUROC \& Log-Loss) &
 Pooled AUROC, $5$-fold mean ($\pm$ SD), AUPRC, exploratory paired $95\%$ CIs on $\Delta\text{AUROC}$, $24$-model $\Delta R^2_{\text{adj}}(\text{TSS}\mid y)$ \& $R^2_{\text{adj}}(\text{TSS}\mid\text{MSS})$ \\
 \addlinespace[0.3em]

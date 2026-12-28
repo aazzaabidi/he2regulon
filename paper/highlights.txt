@@ -1,5 +1,5 @@
 Pure CCLE CoRegNet-COAD GRN replaces pan-tissue priors with zero patient overlap.
 56/100 CoRegNet TFs pass Ridge+GBDT nulls (CPTAC r=0.518), beating random nulls.
 Privileged RNA improves H&E transfer on non-saturated TP53 and BRAF mutations.
-RNA-supervised linear CBMs minimize within-fold hospital logit drift (0.05-0.10).
+RNA-supervised linear CBMs minimize within-fold hospital logit drift (0.05-0.12).
 Matched-dimension image PCA (7D) and permuted RNA fail to match RNA bottlenecks.
