@@ -1002,8 +1002,8 @@ def make_graphical_abstract(d: dict) -> tuple[str, int, int]:
 def main() -> None:
     d = json.loads((V7_DIR / "coregnet_ccle_v7_master.json").read_text(encoding="utf-8"))
     print("Generating all 6 pure CoRegNet-COAD (CCLE) v7 publication figures...")
+    subprocess.run(["python", str(ROOT / "scripts/00_plot_method_figure.py")], cwd=str(ROOT), check=True)
     for stem, fn in [
-        ("fig1_method_architecture", make_fig1),
         ("figS1_cohorts_and_splits", make_figS1),
         ("fig2_stage1_fair_benchmark", make_fig2),
         ("fig3_stage2_composition_disentanglement", make_fig3),

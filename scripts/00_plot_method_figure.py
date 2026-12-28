@@ -37,13 +37,13 @@ def build_svg() -> str:
         "</defs>",
         "<style>",
         "  text { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; fill: #0F172A; }",
-        "  .hdr-stage { font-size: 16px; font-weight: 800; }",
-        "  .hdr-sub { font-size: 14px; font-weight: 700; fill: #0F172A; }",
-        "  .box-t { font-size: 12.2px; font-weight: 700; fill: #0F172A; }",
-        "  .box-s { font-size: 10.8px; fill: #334155; }",
-        "  .pill { font-size: 11px; font-weight: 700; }",
-        "  .small-b { font-size: 10.6px; fill: #1E293B; }",
-        "  .footnote { font-size: 12px; font-weight: 700; fill: #0F766E; }",
+        "  .hdr-stage { font-size: 16.5px; font-weight: 800; }",
+        "  .hdr-sub { font-size: 14.5px; font-weight: 700; fill: #0F172A; }",
+        "  .box-t { font-size: 12.6px; font-weight: 700; fill: #0F172A; }",
+        "  .box-s { font-size: 11.1px; fill: #334155; }",
+        "  .pill { font-size: 11.3px; font-weight: 700; }",
+        "  .small-b { font-size: 11px; fill: #1E293B; }",
+        "  .footnote { font-size: 12.4px; font-weight: 700; fill: #0F766E; }",
         "</style>",
         f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
     ]
@@ -226,17 +226,18 @@ def build_svg() -> str:
 
     card(162, b1a_y, 106, b1a_h, fill="#FFFFFF", stroke="#CBD5E1", sw=1.2, rx=8)
     icon_grn(197, b1a_y + 10)
-    text_lines(215, b1a_y + 66, ["Prior GRN", "(CollecTRI /", "DoRothEA)"], cls="box-t", dy=15)
+    text_lines(215, b1a_y + 66, ["CoRegNet-COAD", "(74 CCLE Lines)"], cls="box-t", dy=15)
+    text_lines(215, b1a_y + 102, ["52.1% +1 / 47.9% −1"], cls="box-s")
 
     card(284, b1a_y, 108, b1a_h, fill="#FFFFFF", stroke="#CBD5E1", sw=1.2, rx=8)
     icon_rank(312, b1a_y + 12)
-    text_lines(338, b1a_y + 66, ["Intra-Patient", "Rank-ULM"], cls="box-t", dy=15)
-    text_lines(338, b1a_y + 102, ["Single-Sample"], cls="box-s")
+    text_lines(338, b1a_y + 66, ["Welch Influence", "(N = 1 Invariant)"], cls="box-t", dy=15)
+    text_lines(338, b1a_y + 102, ["Train-Only Base"], cls="box-s")
 
     card(408, b1a_y, 120, b1a_h, fill="#FFFFFF", stroke="#A78BFA", sw=1.4, rx=8)
     icon_matrix(450, b1a_y + 12)
-    text_lines(468, b1a_y + 66, ["Candidate TFs", "(R) & Nulls"], cls="box-t", dy=15)
-    text_lines(468, b1a_y + 102, ["100 TFs, 50 Seeds"], cls="box-s")
+    text_lines(468, b1a_y + 66, ["100 TFs & 73", "Co-Reg. Pairs"], cls="box-t", dy=15)
+    text_lines(468, b1a_y + 102, ["+ 50-Seed Nulls"], cls="box-s")
 
     # Arrows inside 1A
     s.append(f'<text x="153" y="{b1a_y+62}" text-anchor="middle" class="hdr-sub" fill="#475569">+</text>')
@@ -290,12 +291,12 @@ def build_svg() -> str:
     bx0 = hx + 26
     for i, bc in enumerate(bar_cols):
         s.append(f'<rect x="{bx0 + i*26.2:.1f}" y="{hy + 66}" width="23.8" height="19" rx="3" fill="{bc}"/>')
-    text_lines(hx + hw/2, hy + 109, ["Active TFs + 20 Modules (Complete Linkage)"], cls="box-t", dy=15)
-    text_lines(hx + hw/2, hy + 128, ["MYC, STAT1, IRF1, HNF4A, CTNNB1..."], cls="box-s")
+    text_lines(hx + hw/2, hy + 109, ["75.4 Active TFs + 20 Modules (Complete Linkage)"], cls="box-t", dy=15)
+    text_lines(hx + hw/2, hy + 128, ["DACH1, SATB2, ASCL2, HNF4A, CREB3L1..."], cls="box-s")
 
     # Legend dots inside hub
-    leg_items = [(hx + 28, hy + 158, "#2563EB", "Proliferation"), (hx + 162, hy + 158, "#0D9488", "Wnt / Lineage"),
-                 (hx + 28, hy + 180, "#F97316", "Interferon / Immune"), (hx + 162, hy + 180, "#7C3AED", "TGF-β / ER Stress")]
+    leg_items = [(hx + 24, hy + 158, "#2563EB", "Epithelial / Lineage"), (hx + 168, hy + 158, "#0D9488", "Stem / Wnt (ASCL2)"),
+                 (hx + 24, hy + 180, "#F97316", "Differentiation"), (hx + 168, hy + 180, "#7C3AED", "Co-Reg. TF–TF Pairs")]
     for lx, ly, lcol, ltxt in leg_items:
         s.append(f'<circle cx="{lx}" cy="{ly-3.5}" r="4.5" fill="{lcol}"/>')
         s.append(f'<text x="{lx+10}" y="{ly}" class="small-b">{esc(ltxt)}</text>')
@@ -319,17 +320,17 @@ def build_svg() -> str:
 
     card(996, s2y, 196, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
     icon_r2_chart(1056, s2y + 12)
-    text_lines(1094, s2y + 68, ["OOF ΔR², Within-Class r", "& Matched Pairs"], cls="box-t", dy=15)
-    text_lines(1094, s2y + 105, ["Per-Fold & 95% CIs", "BH-FDR q < 0.05"], cls="box-s", dy=15)
+    text_lines(1094, s2y + 68, ["Strictly Nested ΔR²", "& Partial r"], cls="box-t", dy=15)
+    text_lines(1094, s2y + 105, ["1,000 Site Resamples", "BH-FDR q < 0.05"], cls="box-s", dy=15)
 
     card(1216, s2y, 198, s2h, fill="#F0FDFA", stroke="#0D9488", sw=1.5, rx=10)
     icon_cptac_globe_hosp(1278, s2y + 12)
-    text_lines(1315, s2y + 68, ["External Transfer"], cls="box-t")
-    text_lines(1315, s2y + 88, ["CPTAC-2 (N = 106)", "Frozen H&E-Only,", "Random Control"], cls="box-s", dy=15)
+    text_lines(1315, s2y + 68, ["External & Controls"], cls="box-t")
+    text_lines(1315, s2y + 88, ["CPTAC-2 (r = 0.518)", "Std & R²-Matched", "Random Controls"], cls="box-s", dy=15)
 
     s.append(f'<line x1="973" y1="{s2y+74}" x2="993" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
     s.append(f'<line x1="1193" y1="{s2y+74}" x2="1213" y2="{s2y+74}" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>')
-    s.append('<text x="1094" y="226" text-anchor="middle" class="footnote">Per-Target Diagnostic Filter: Morphological Signal Beyond Estimated Tissue Composition</text>')
+    s.append('<text x="1094" y="226" text-anchor="middle" class="footnote">56/100 CoRegNet TFs &amp; 32/73 Cooperative Pairs Beat Ridge+GBDT &amp; Random Controls</text>')
 
     # Teal arrow from Hub -> Stage 2
     s.append(f'<path d="M{hx+hw},{hy+54} L730,{hy+54} Q742,{hy+54} 742,{hy+42} L742,{s2y+86} Q742,{s2y+74} 754,{s2y+74} L771,{s2y+74}" fill="none" stroke="#0D9488" stroke-width="3.2" marker-end="url(#arr-teal)"/>')
@@ -342,28 +343,28 @@ def build_svg() -> str:
 
     card(774, s3y, 182, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     icon_audit_scatter(827, s3y + 14)
-    text_lines(865, s3y + 70, ["Direct Logit Drift", "Across 36 Hospitals"], cls="box-t", dy=16)
-    s.append(f'<text x="865" y="{s3y+106}" text-anchor="middle" class="box-s">ΔR²(TSS | y) &amp;</text>')
-    text_lines(865, s3y + 123, ["Within-MSS R²(TSS)", "Label-Free Site-z"], cls="box-s", dy=15)
+    text_lines(865, s3y + 70, ["24-Model Logit Drift", "Across 36 Hospitals"], cls="box-t", dy=16)
+    s.append(f'<text x="865" y="{s3y+106}" text-anchor="middle" class="box-s">ΔR²_adj(TSS | y) &amp;</text>')
+    text_lines(865, s3y + 123, ["Fold + Within-Fold", "1,000 Permutations"], cls="box-s", dy=15)
 
     card(980, s3y, 224, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     text_lines(1092, s3y + 24, ["Unified Reference Controls"], cls="box-t")
     s.append(f'<line x1="992" y1="{s3y+34}" x2="1192" y2="{s3y+34}" stroke="#FDBA74" stroke-width="1"/>')
     bullets = [
-        ("#64748B", "No-RNA Probes:", "Nested-CV, Fixed & Image-PCA"),
-        ("#DC2626", "Null & Black-Box:", "Permuted RNA & 3-Seed ABMIL"),
-        ("#0D9488", "RNA Alternates:", "Random-Regulon & RNA-PCA"),
+        ("#64748B", "No-RNA Probes:", "Nested, Fixed, L2 & ImgPCA 7–100D"),
+        ("#DC2626", "Null & MIL:", "Perm. RNA, ABMIL (AUROC/LogLoss)"),
+        ("#0D9488", "RNA Bottlenecks:", "Random-CoRegNet & RNA-PCA"),
     ]
     for idx_b, (bcol, bhead, bsub) in enumerate(bullets):
         by_b = s3y + 56 + idx_b * 36
         s.append(f'<circle cx="998" cy="{by_b-3.5}" r="4" fill="{bcol}"/>')
         s.append(f'<text x="1008" y="{by_b}" class="box-t" style="font-size:11.4px">{esc(bhead)}</text>')
-        s.append(f'<text x="1008" y="{by_b+15}" class="box-s" style="font-size:10.5px">{esc(bsub)}</text>')
+        s.append(f'<text x="1008" y="{by_b+15}" class="box-s" style="font-size:10.3px">{esc(bsub)}</text>')
 
     card(1228, s3y, 186, s3h, fill="#FFF7ED", stroke="#D97706", sw=1.5, rx=10)
     icon_error_split(1289, s3y + 14)
     text_lines(1321, s3y + 70, ["Sensitivity Suite"], cls="box-t")
-    text_lines(1321, s3y + 92, ["Excl. Fold 0 (F1–F4)", "11-Hosp. Macro-AUROC", "K-Sweep & Ablation", "(Appendix A)"], cls="box-s", dy=15)
+    text_lines(1321, s3y + 92, ["Excl. Fold 0 (F1–F4)", "11-Hosp. Macro-AUROC", "K-Sweep & % Ablation", "(Appendix A)"], cls="box-s", dy=15)
 
     s.append(f'<line x1="957" y1="{s3y+80}" x2="977" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
     s.append(f'<line x1="1205" y1="{s3y+80}" x2="1225" y2="{s3y+80}" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-orange)"/>')
@@ -407,13 +408,13 @@ def build_svg() -> str:
     card(1056, s4y + 34, 168, 144, fill="#F8FAFC", stroke="#1E3A8A", sw=1.5, rx=10)
     icon_pred_attr(1104, s4y + 48)
     text_lines(1140, s4y + 104, ["Clinical Prediction (Ŷ)", "+ TF / Module", "Attributions"], cls="box-t", dy=16)
-    text_lines(1140, s4y + 160, ["MSI-H / Stage + Partial Flag"], cls="box-s")
+    text_lines(1140, s4y + 160, ["6 DNA/Pathology Endpoints"], cls="box-s")
 
     # Zero-Shot External Test (CPTAC-2)
     card(1250, s4y + 34, 164, 144, fill="#EFF6FF", stroke="#1E3A8A", sw=1.5, rx=10)
     icon_cptac_globe_hosp(1295, s4y + 48)
-    text_lines(1332, s4y + 104, ["External Visual Test", "(CPTAC-2)"], cls="box-t", dy=16, color="#1E3A8A")
-    text_lines(1332, s4y + 144, ["H&E-Only, Frozen", "N = 106 (MSI & Stage)"], cls="box-s", dy=15)
+    text_lines(1332, s4y + 104, ["Zero-Shot Test", "(CPTAC-2)"], cls="box-t", dy=16, color="#1E3A8A")
+    text_lines(1332, s4y + 144, ["H&E-Only, Frozen", "N = 106 (6 Endpoints)"], cls="box-s", dy=15)
 
     # Connectors inside Stage 4
     s.append(f'<path d="M1022,{s4y+55} L1036,{s4y+55} Q1042,{s4y+55} 1042,{s4y+62} L1042,{s4y+90} Q1042,{s4y+96} 1048,{s4y+96} L1053,{s4y+96}" fill="none" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arr-navy)"/>')
