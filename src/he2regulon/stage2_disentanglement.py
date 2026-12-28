@@ -214,11 +214,8 @@ def evaluate_composition_disentanglement(
     tss_to_idx: dict[str, np.ndarray] = {str(code): np.where(tss_codes == code)[0] for code in np.unique(tss_codes)}
     tss_keys = list(tss_to_idx.keys())
 
-    rows: list[dict[str, Any]] = []
-    pvals_ridge = np.ones(K, dtype=np.float64)
-    pvals_gbdt = np.ones(K, dtype=np.float64)
-
-    for k in range(K):
+    def _eval_one_tf(k: int) -> tuple[dict[str, Any], float, float]:
+        rng_k = np.random.default_rng(seed + 10007 * (k + 1))
         y = R_true[:, k].astype(np.float64)
         yhat = R_pred_oof[:, k].astype(np.float64)
 
@@ -273,14 +270,14 @@ def evaluate_composition_disentanglement(
         else:
             r2_null_g = r2_joint_g = delta_r2_g = delta_r2_g_clip = float("nan")
 
-        # Site-stratified block-bootstrap (1,000 resamples)
+        # Site-stratified block-bootstrap (n_boot resamples)
         boot_r = np.empty(n_boot, dtype=np.float64)
         boot_dr2_r = np.empty(n_boot, dtype=np.float64)
         boot_dr2_r_clip = np.empty(n_boot, dtype=np.float64)
         boot_dr2_g = np.empty(n_boot, dtype=np.float64) if has_sklearn else None
         boot_dr2_g_clip = np.empty(n_boot, dtype=np.float64) if has_sklearn else None
         for b in range(n_boot):
-            sampled_sites = rng.choice(tss_keys, size=len(tss_keys), replace=True)
+            sampled_sites = rng_k.choice(tss_keys, size=len(tss_keys), replace=True)
             b_idx = np.concatenate([tss_to_idx[s] for s in sampled_sites])
             boot_r[b] = pearson_r_np(y[b_idx], yhat[b_idx])
             r2j_b = r2_score_np(y[b_idx], joint_ridge_oof[b_idx])
@@ -297,17 +294,14 @@ def evaluate_composition_disentanglement(
         dr2_r_lo, dr2_r_hi = float(np.percentile(boot_dr2_r, 2.5)), float(np.percentile(boot_dr2_r, 97.5))
         dr2_rc_lo, dr2_rc_hi = float(np.percentile(boot_dr2_r_clip, 2.5)), float(np.percentile(boot_dr2_r_clip, 97.5))
         pval_r = float((np.sum(boot_dr2_r <= 0.0) + 1.0) / (n_boot + 1.0))
-        pvals_ridge[k] = pval_r
 
         if has_sklearn and boot_dr2_g is not None and boot_dr2_g_clip is not None:
             dr2_g_lo, dr2_g_hi = float(np.percentile(boot_dr2_g, 2.5)), float(np.percentile(boot_dr2_g, 97.5))
             dr2_gc_lo, dr2_gc_hi = float(np.percentile(boot_dr2_g_clip, 2.5)), float(np.percentile(boot_dr2_g_clip, 97.5))
             pval_g = float((np.sum(boot_dr2_g <= 0.0) + 1.0) / (n_boot + 1.0))
-            pvals_gbdt[k] = pval_g
         else:
             dr2_g_lo = dr2_g_hi = dr2_gc_lo = dr2_gc_hi = pval_g = float("nan")
 
-        # Within-class correlations (MSI-H vs MSS separately)
         wc = {}
         if y_class is not None:
             for cls_val, cls_name in [(1, "pos"), (0, "neg")]:
@@ -343,7 +337,17 @@ def evaluate_composition_disentanglement(
             "matched_sign_conc": round(mp["sign_concordance"], 4) if not np.isnan(mp["sign_concordance"]) else None,
             **wc,
         }
-        rows.append(row)
+        return row, pval_r, pval_g
+
+    try:
+        from joblib import Parallel, delayed
+        res_list = Parallel(n_jobs=-1, prefer="processes")(delayed(_eval_one_tf)(k) for k in range(K))
+    except Exception:
+        res_list = [_eval_one_tf(k) for k in range(K)]
+
+    rows: list[dict[str, Any]] = [r for r, _, _ in res_list]
+    pvals_ridge = np.array([pr for _, pr, _ in res_list], dtype=np.float64)
+    pvals_gbdt = np.array([pg if not np.isnan(pg) else 1.0 for _, _, pg in res_list], dtype=np.float64)
 
     q_ridge = benjamini_hochberg(pvals_ridge)
     q_gbdt = benjamini_hochberg(pvals_gbdt) if has_sklearn else np.ones(K)

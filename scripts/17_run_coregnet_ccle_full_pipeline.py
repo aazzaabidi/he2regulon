@@ -49,9 +49,14 @@ import importlib.util
 import json
 import sys
 import time
+import warnings
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+warnings.filterwarnings("ignore")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(line_buffering=True)
 
 import h5py
 import numpy as np
@@ -479,7 +484,8 @@ def _fit_elasticnet_head(
         l1_ratio=l1_ratio,
         C=C,
         class_weight="balanced",
-        max_iter=3000,
+        tol=1e-3,
+        max_iter=400,
         random_state=seed,
     )
     clf.fit(sc.transform(X_tr), y_tr)
@@ -501,31 +507,39 @@ def _fit_nested_cv_linear(
 
     Xp = _prep(X_tr)
     inner_folds = sorted(set(folds_tr.tolist()))
-    grid = [
-        ("l2", c, None) for c in (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0)
-    ] + [
-        ("elasticnet", c, 0.30) for c in (1e-2, 3e-2, 0.1, 0.25, 1.0, 3.0)
-    ]
+    # Pre-scale inner folds once (avoids redundant scaling across the hyperparameter grid)
+    inner_data = []
+    for inf in inner_folds:
+        itr = folds_tr != inf
+        iva = folds_tr == inf
+        if len(np.unique(y_tr[itr])) < 2:
+            continue
+        sc_i = StandardScaler().fit(Xp[itr])
+        inner_data.append((iva, sc_i.transform(Xp[itr]), y_tr[itr], sc_i.transform(Xp[iva])))
+
+    if Xp.shape[1] > 200:
+        grid = [
+            ("l2", c, None) for c in (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0)
+        ] + [
+            ("elasticnet", c, 0.30) for c in (0.03, 0.25, 1.0)
+        ]
+    else:
+        grid = [
+            ("l2", c, None) for c in (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0)
+        ] + [
+            ("elasticnet", c, 0.30) for c in (1e-2, 3e-2, 0.1, 0.25, 1.0, 3.0)
+        ]
+
     best_auc, best_cfg = -1.0, ("l2", 0.01, None)
     for pen, c_val, l1r in grid:
         oof_in = np.zeros(len(y_tr), dtype=np.float64)
-        ok = True
-        for inf in inner_folds:
-            itr = folds_tr != inf
-            iva = folds_tr == inf
-            if len(np.unique(y_tr[itr])) < 2:
-                ok = False
-                break
-            sc = StandardScaler().fit(Xp[itr])
-            kw: dict[str, Any] = dict(C=c_val, class_weight="balanced", max_iter=2000, random_state=seed)
+        for iva, Xtr_s, ytr_i, Xva_s in inner_data:
             if pen == "l2":
-                clf = LogisticRegression(penalty="l2", solver="lbfgs", **kw)
+                clf = LogisticRegression(penalty="l2", solver="lbfgs", C=c_val, class_weight="balanced", max_iter=500, random_state=seed)
             else:
-                clf = LogisticRegression(penalty="elasticnet", solver="saga", l1_ratio=l1r, **kw)
-            clf.fit(sc.transform(Xp[itr]), y_tr[itr])
-            oof_in[iva] = clf.decision_function(sc.transform(Xp[iva]))
-        if not ok:
-            continue
+                clf = LogisticRegression(penalty="elasticnet", solver="saga", l1_ratio=l1r, C=c_val, class_weight="balanced", tol=5e-3, max_iter=300, random_state=seed)
+            clf.fit(Xtr_s, ytr_i)
+            oof_in[iva] = clf.decision_function(Xva_s)
         auc = float(roc_auc_score(y_tr, oof_in))
         if auc > best_auc:
             best_auc = auc
@@ -533,11 +547,10 @@ def _fit_nested_cv_linear(
 
     pen, c_val, l1r = best_cfg
     sc = StandardScaler().fit(Xp)
-    kw = dict(C=c_val, class_weight="balanced", max_iter=3000, random_state=seed)
     if pen == "l2":
-        clf = LogisticRegression(penalty="l2", solver="lbfgs", **kw)
+        clf = LogisticRegression(penalty="l2", solver="lbfgs", C=c_val, class_weight="balanced", max_iter=1000, random_state=seed)
     else:
-        clf = LogisticRegression(penalty="elasticnet", solver="saga", l1_ratio=l1r, **kw)
+        clf = LogisticRegression(penalty="elasticnet", solver="saga", l1_ratio=l1r, C=c_val, class_weight="balanced", tol=1e-3, max_iter=500, random_state=seed)
     clf.fit(sc.transform(Xp), y_tr)
     return sc, clf, {"penalty": pen, "C": c_val, "inner_auc": round(best_auc, 4)}
 
@@ -968,7 +981,21 @@ def main() -> None:
             "modules": mods,
         })
 
-    print("[Stage 1 Shift Fold 0]:", json.dumps(shift_summary, indent=2))
+    print("[Stage 1 Shift Fold 0]:", json.dumps(shift_summary, indent=2), flush=True)
+
+    # Precompute 50-seed random CoRegNet Welch matrices ONCE across 5 folds (avoids 6x recomputation across endpoints!)
+    print(f"[Stage 1] Precomputing {args.stage1_rand_seeds}-seed matched random CoRegNet matrices across 5 folds...", flush=True)
+    rand_welch_cache: list[list[tuple[np.ndarray, np.ndarray]]] = []
+    for sd_i in range(args.stage1_rand_seeds):
+        am, rm = rand_maps_50[sd_i]
+        f_list = []
+        for fl in range(5):
+            fc = fold_cache[fl]
+            f_list.append((
+                _welch_matrix_np(fc["Zt_z"], fc["g2i"], selected_tfs, am, rm),
+                _welch_matrix_np(fc["Zc_z"], fc["g2i"], selected_tfs, am, rm),
+            ))
+        rand_welch_cache.append(f_list)
 
     # Evaluate Stage 1 RNA-Oracle across all 6 endpoints and 9 representations
     stage1_oracle: dict[str, Any] = {}
@@ -1008,17 +1035,14 @@ def main() -> None:
                 "cptac": _paired_ci(yc[mc], cp_store[rk][mc], ref_c, groups=None),
             }
 
-        # 50-seed matched Random CoRegNet nulls
+        # 50-seed matched Random CoRegNet nulls (using precomputed Welch matrices)
         rnd_aucs_t, rnd_aucs_c, rnd_auprcs_t, rnd_auprcs_c = [], [], [], []
         rnd_oofs, rnd_cps = [], []
         for sd_i in range(args.stage1_rand_seeds):
-            am, rm = rand_maps_50[sd_i]
             oof_r = np.zeros(len(rna_tcga_pids), dtype=np.float64)
             cp_r = np.zeros(len(rna_cptac_pids), dtype=np.float64)
             for fl in range(5):
-                fc = fold_cache[fl]
-                Rt_r = _welch_matrix_np(fc["Zt_z"], fc["g2i"], selected_tfs, am, rm)
-                Rc_r = _welch_matrix_np(fc["Zc_z"], fc["g2i"], selected_tfs, am, rm)
+                Rt_r, Rc_r = rand_welch_cache[sd_i][fl]
                 tr_m = (folds_rna != fl) & mt
                 te_m = (folds_rna == fl) & mt
                 sc, clf = _fit_elasticnet_head(Rt_r[tr_m], yt[tr_m], C=0.25, l1_ratio=0.30, seed=42)
