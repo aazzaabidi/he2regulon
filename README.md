@@ -1,97 +1,46 @@
-# Privileged Transcriptomic Supervision for H&E Classification (`he2regulon`)
+# Privileged CoRegNet Transcriptomic Supervision for H&E Whole-Slide Classification (`he2regulon`)
 
-Reproducible codebase, unified full-cohort peer-review-hardened results (`unified_stage3_4_reference.json` + `logit_drift_and_driver_stability.json`), vector figures, and Elsevier `cas-sc` LaTeX manuscript for **Privileged Transcriptomic Supervision for H&E Whole-Slide Classification: An Empirical Evaluation of Inter-Hospital Stability, Composition Disentanglement, and Concept Bottlenecks** (targeting *Machine Learning with Applications*, Elsevier).
+Reproducible codebase, unified single-run v7 full-cohort results (`results/coregnet_ccle_v7_results/coregnet_ccle_v7_master.json`), vector figures, and Elsevier `cas-sc` LaTeX manuscript for **Privileged CoRegNet Transcriptomic Supervision for H&E Whole-Slide Classification: Composition-Adjusted Predictability, Multi-Endpoint Evaluation, and Inter-Hospital Stability** (targeting *Machine Learning with Applications*, Elsevier).
 
-Evaluated across multi-institutional colorectal carcinoma: **`TCGA-COAD/READ`** discovery ($N = 609$ paired patients, $37$ hospitals, $5$-fold site-disjoint MSI-balanced CV) $\rightarrow$ **`CPTAC-2`** external H&E-only transfer ($N = 106$ patients, $24$ MSI-H), using frozen **Phikon-v2** pathology foundation embeddings ($d = 1024$). All Stage 3 results and Appendix A ablations originate from a single frozen deterministic float32 patch-embedding reference cache (`results/v6_real_results/unified_stage3_4_reference.json`).
+Built 100% on a malignant-epithelial colorectal cooperative gene regulatory network (**CoRegNet-COAD**, inferred exclusively on $74$ DepMap/CCLE CRC cell lines with zero TCGA/CPTAC-2 overlap; $25{,}496$ balanced signed edges [$52.1\%$ $+1$ / $47.9\%$ $-1$], $2{,}840$ cooperative TF--TF pairs) and CoRegNet's native sample-independent **Welch TF influence** estimator (`N = 1` invariant, strict train-only baseline, zero upstream CPTAC-2 consultation). Evaluated across multi-institutional **`TCGA-COAD/READ`** ($N = 609$ paired patients, $37$ hospitals, $5$-fold site-disjoint CV) $\rightarrow$ strict zero-shot **`CPTAC-2`** ($N = 106$ patients) across **six DNA and pathologic endpoints** (`MSI-H`, `BRAF_mut`, `TP53_mut`, `APC_mut`, `KRAS_mut`, and `Stage III/IV`) using frozen **Phikon-v2** embeddings.
 
 ---
 
-## Summary of Unified Full-Cohort Results (`v6`, Phikon-v2)
+## Summary of Unified Full-Cohort v7 Results (Pure CCLE `CoRegNet-COAD`, Phikon-v2)
 
-| Stage | Task / Evaluation | TCGA-COAD/READ (5-Fold Site-Disjoint) | CPTAC-2 (External H&E-Only Transfer) |
+| Stage | Task / Evaluation | TCGA-COAD/READ (5-Fold Site-Disjoint) | CPTAC-2 (Zero-Shot H&E-Only) |
 | :--- | :--- | :--- | :--- |
-| **Stage 1** | Cross-cohort RNA shift (`rank-ULM` vs. $z$-score) | $\|\Delta\mu\|: 0.858 \to \mathbf{0.437}$, $\sigma$-ratio: $0.648 \to \mathbf{0.915}$, matrix $r = 0.892$ | — |
-| **Stage 1** | RNA-Oracle MSI-H AUROC (`100` CollecTRI TFs) | `0.905` `[0.849, 0.966]` | `0.992` `[0.980, 1.000]` |
-| **Stage 2** | Visual regulon prediction (`100` TFs, H&E-only) | Median $r = \mathbf{0.439}$, $r_{\text{partial}} = \mathbf{0.304}$ (`100/100 > 0`) | Median $r_{\text{ext}} = \mathbf{0.356}$ (`82/100` CI $> 0$) |
-| **Stage 2** | Beyond composition + site (BH-FDR $q<0.05$, clipped $\Delta R^2_+$) | **`46/100`** both (`31` Ridge-only, `4` GBDT-only, `19` neither; Random ctrl: `57/100`, $r=0.320$) | **`38`** overlap Ridge+GBDT & CI $> 0$ (Random $r_{\text{ext}}=0.240$, `62/100`) |
-| **Stage 3** | **CollecTRI TF-Only CBM (`C=0.25`)** (**MSI-H**) | **`0.785`** `[0.737, 0.824]` (mean-fold `0.782 ± 0.082`; AUPRC `0.473`) | **`0.936`** `[0.879, 0.983]` (indiv `0.910 ± 0.018`; AUPRC `0.859`) |
-| **Stage 3** | **Black-Box ABMIL (3 seeds, raw / site-$z$)** (**MSI-H**) | Raw `0.674` `[0.602, 0.756]` (`+0.111` vs TF) \| Site-$z$ **`0.754`** `[0.712, 0.800]` | **`0.933`** `[0.850, 0.989]` (indiv `0.909 ± 0.009`; AUPRC `0.883`) |
-| **Stage 3** | **Adjusted Inter-Hospital Logit Drift** (`n=575`, `36` TSS; MSS `n=480`) | $\Delta R^2_{\text{adj}}(\text{TSS}\mid y)$: TF **`0.098`**, RNA-PCA **`0.090`**, Random **`0.067`** vs. Fixed Probe `0.180`, **ABMIL `0.347`** (`3.5x`, paired `+0.249 [+0.156, +0.323]`), MLP `0.475` (MSS $R^2_{\text{adj}}$: `0.132` vs. `0.418`) | — |
-| **Stage 3** | **RNA-Isolation & Representation Controls** (**MSI-H**) | RNA-PCA **`0.813`** \| Random `0.787` \| Nested Probe `0.775` \| Fixed Probe `0.742` \| Image-PCA `0.701` \| Permuted RNA `0.552 ± 0.020` | RNA-PCA `0.928` \| Random `0.929` \| Nested Probe **`0.858`** ($\Delta=+0.079$ `[+0.015, +0.152]`) \| Fixed `0.867` \| Image-PCA `0.922` \| Permuted `0.703 ± 0.038` |
-| **Stage 3** | **Pathologic Stage III/IV Contrast** (near-chance) | TF-Only `0.582` \| ABMIL `0.558` \| Nested Probe `0.564` \| Image-PCA `0.577` | TF-Only `0.617` \| ABMIL `0.589` \| Nested Probe `0.559` \| Image-PCA `0.621` |
-| **Stage 3** | **Driver Stability & Measured-RNA Concordance** (**MSI-H**) | Combined TF share **`96.2%`**; RNA-Sub **`0.782 -> 0.819`**; unweighted $r = \mathbf{0.341}$, top-5 sign **`80.0%`**; 4 Stage-2 drivers `5/5` fold sign-consistent | `3/4` composition-adjusted drivers (`HNF4A`, `NR1H4`, `NR1H3`) CI $> 0$ externally (`5/5` matching MSI sign) |
+| **Stage 1** | Cross-cohort geometry (4,950 TF pairs) | Inter-TF matrix $r = \mathbf{0.968}$ (within-TCGA $z$-vs-rank $r = \mathbf{0.991}$) | — |
+| **Stage 1** | RNA-Oracle across all 6 endpoints (vs. 50-seed random) | Beats 50-seed random on **6/6** endpoints (`MSI` `0.902` vs `0.878`; `BRAF` `0.912` vs `0.880`; `TP53` `0.831` vs `0.806`; `APC` `0.748` vs `0.698`; `KRAS` `0.753` vs `0.752`; `Stage` `0.687` vs `0.643`) | `MSI` `0.995` \| `BRAF` `0.902` \| `TP53` `0.724` \| `KRAS` `0.880` (vs `0.824`) \| `APC` `0.687` \| `Stage` `0.615` (`0.658` co-reg) |
+| **Stage 2** | Strictly nested composition-adjusted predictability (`1,000` site-block resamples) | **`56/100`** pass **BOTH** Ridge & GBDT ($q<0.05$; $r = \mathbf{0.461}$, $r_{\text{partial}} = \mathbf{0.368}$); CoReg pairs **`32/73`** BOTH | Median $r_{\text{ext}} = \mathbf{0.518}$ (**`97/100`** CI $>0$, **`55/56`** overlap); CoReg pairs $r_{\text{ext}} = \mathbf{0.483}$ (`67/73`) |
+| **Stage 2** | Matched random controls (std & $R^2_{\text{null}}$-matched) | Std Random: `41/100` BOTH ($r = 0.281$); $R^2_{\text{null}}$-Matched Random: `43/100` BOTH ($r = 0.350$) | Std Random $r_{\text{ext}} = 0.263$; $R^2_{\text{null}}$-Matched Random $r_{\text{ext}} = 0.329$ |
+| **Stage 3** | **MSI-H** (`95/575` TCGA; `24/105` CPTAC-2) | CoRegNet **`0.799`** (Nested **`0.806`**, Lambert **`0.814`**) \| RNA-PCA `0.810` \| Random `0.784` \| Nested Probe `0.785` \| **ImgPCA 7D `0.440`** \| **PermRNA `0.585`** \| ABMIL AUROC `0.681` (site-$z$ `0.752`) \| ABMIL LogLoss `0.711` \| MLP `0.619` | CoRegNet **`0.928`** \| RNA-PCA `0.921` \| Random `0.929` \| Nested Probe `0.885` \| **ImgPCA 7D `0.563`** \| **PermRNA `0.832`** \| ABMIL `0.929` / `0.933` \| MLP `0.910` |
+| **Stage 3** | **Non-Saturated WES DNA Mutations** (`TP53`, `BRAF`, `APC`, `KRAS`) | `TP53`: CoRegNet **`0.734`** vs Probe `0.651` ($\Delta=+0.067$), ABMIL `0.673`, Random `0.654`; `BRAF`: CoRegNet **`0.769`** (`20`-Mod **`0.771`**) vs Probe `0.612`, ABMIL `0.632` | `TP53`: CoRegNet **`0.694`** vs Probe `0.630`, ABMIL `0.646`; `BRAF`: CoRegNet **`0.815`** vs Probe `0.667`, ABMIL `0.745` |
+| **Stage 3** | **Complete 24-Model Logit Drift** (`n=575`, `36` TSS) | Pure within-fold hospital drift: **RNA CBMs `0.051–0.098`** vs. Probes `0.133–0.156`, ABMIL LogLoss `0.149` (total `0.284`), ABMIL AUROC `0.252` (total `0.419`), MLP `0.340` (`0.475`), ImgPCA 7D (`0.402`), PermRNA (`0.410`) | — |
+| **Stage 3** | **Driver Fidelity & Residual Share** | Shapley TF share **`88.1%`** (`5/5` folds); `10/10` top MSI drivers CI $> 0$ on CPTAC-2 RNA; unweighted RNA concordance $r = \mathbf{0.483}$; top-5 sign **`80.0%`** (`5/5` folds) | — |
 
 ---
 
-## Repository Structure
-
-```text
-he2regulon/
-├── data/
-│   ├── manifests/          # Verified TCGA-COAD/READ (609 pts) & CPTAC-2 (106 pts) manifests & confounders
-│   ├── prior/              # Frozen CollecTRI, DoRothEA A-C, and MSigDB Hallmarks priors
-│   └── splits/             # Site-disjoint, MSI-balanced 5-fold CV splits (37 hospitals, zero TSS overlap)
-├── src/he2regulon/
-│   ├── stage2_disentanglement.py   # Separate R^2_null/R^2_joint, clipped Delta R^2_+, r_partial, matched pairs
-│   ├── stage3_audit.py             # Auxiliary offline analysis helpers
-│   └── stage4_model.py             # Cross-fitted linear TF-only CBM, residual extension, weighted & unweighted fidelity
-├── scripts/
-│   ├── 00_plot_method_figure.py               # Vector Figure 1 (3-stage architecture diagram)
-│   ├── 00b_plot_graphical_abstract.py         # Vector Graphical Abstract (Elsevier MLWA)
-│   ├── 03_download_rna_and_score_regulons.py  # Batch GDC TCGA-CRC bulk RNA-seq download -> .npz
-│   ├── 04_fetch_cptac_external.py             # Batch GDC CPTAC-2 bulk RNA-seq download -> .npz
-│   ├── 05_extract_wsi_features.py             # [GPU] Parallel-prefetch TCGA .svs -> Phikon-v2 .h5
-│   ├── 05b_extract_cptac_wsi_features.py      # [GPU] Parallel-prefetch CPTAC IDC DICOM -> Phikon-v2 .h5
-│   ├── 09_stage1_fair_baselines_benchmark.py  # Fair 8-baseline + 50-seed rank-ULM Stage 1 benchmark
-│   ├── 10_plot_real_stage1_figures.py         # Real Python-computed Figure 2 & Figure S1
-│   ├── 11_run_stages2_3_4_gpu.py              # [GPU] Stage 2 full disentanglement & initial OOF predictions
-│   ├── 12_plot_real_stages2_3_4_figures.py    # Real Python-computed Figures 3 and 4 (from unified JSON)
-│   ├── 13_mlwa_sensitivity_and_interventions.py # CPU sensitivity & Stage 2 multicollinearity audit
-│   ├── 15_mlwa_reviewer2_controls.py          # Stage 2 matched random-regulon disentanglement control
-│   └── 16_unified_reference_run.py            # [GPU] SINGLE unified deterministic float32 Stage 3 reference run
-├── notebooks/
-│   └── he2regulon_kaggle_gpu.ipynb            # Clean Kaggle T4 x2 production notebook (auto-reuses saved .h5)
-├── results/
-│   ├── stage1_fair_benchmark/                 # Verified Stage 1 JSON/CSV outputs
-│   ├── v6_real_results/                       # Verified Stage 2 CSVs + unified_stage3_4_reference.json + logit_drift_and_driver_stability.json
-│   └── figures/                               # Publication vector PDF, SVG, and 2x PNG figures (Figs 1-4, S1 & Graphical Abstract)
-└── paper/                                     # Complete Elsevier cas-sc LaTeX manuscript (0-abstract..8-appendix) & references.bib
-```
-
----
-
-## Reproducing Locally / On a Linux GPU Server
+## Reproducing the Unified v7 Pipeline
 
 ```bash
 git clone https://github.com/aazzaabidi/he2regulon.git
 cd he2regulon
-sudo apt-get update && sudo apt-get install -y openslide-tools libopenslide-dev
 pip install -r requirements_gpu.txt
 
-# 1. Reconstruct bulk RNA-seq caches (~3 min via NCI GDC batch downloads)
-python scripts/03_download_rna_and_score_regulons.py --max-samples 0
-python scripts/04_fetch_cptac_external.py
+# 1. Verify pure CCLE CoRegNet-COAD bundle & Welch TF influence invariants
+python src/he2regulon/coregnet_influence.py --self-test
 
-# 2. Stream WSIs -> frozen Phikon-v2 .h5 embeddings (resumable, auto-deletes raw slides)
-python scripts/05_extract_wsi_features.py --encoder phikon_v2 --out-dir data/features/tcga_crc_phikon_v2 --prefetch 2 --batch-size 256 --max-patches 2000
-python scripts/05b_extract_cptac_wsi_features.py --encoder phikon_v2 --out-dir data/features/cptac_crc_phikon_v2 --batch-size 256 --max-patches 2000
+# 2. Fetch non-saturated WES DNA mutation endpoints (TCGA + CPTAC-2)
+python scripts/04c_fetch_molecular_endpoints.py
 
-# 3. Run Stage 2 disentanglement + unified deterministic Stage 3 reference run
-python scripts/11_run_stages2_3_4_gpu.py \
+# 3. Run unified single-run v7 Stages 1-3 pipeline on GPU (using cached Phikon-v2 .h5 bags)
+python -u scripts/17_run_coregnet_ccle_full_pipeline.py \
   --tcga-feats data/features/tcga_crc_phikon_v2 \
   --cptac-feats data/features/cptac_crc_phikon_v2 \
-  --out-dir results/v6_real_results \
-  --epochs 60 --patience 12 --max-patches 2000 --r-gate 0.30
+  --out-dir results/coregnet_ccle_v7_results \
+  --stage2-perms 1000 --stage1-rand-seeds 50 --seeds 42 43 44
 
-python scripts/16_unified_reference_run.py \
-  --tcga-feats data/features/tcga_crc_phikon_v2 \
-  --cptac-feats data/features/cptac_crc_phikon_v2 \
-  --out-dir results/v6_real_results \
-  --seeds 42 43 44 --max-patches 2000
-
-# 4. Regenerate all publication vector figures (SVG, PDF, 2x PNG)
-python scripts/00_plot_method_figure.py
-python scripts/00b_plot_graphical_abstract.py
-python scripts/10_plot_real_stage1_figures.py
-python scripts/12_plot_real_stages2_3_4_figures.py
+# 4. Regenerate all 6 publication vector figures (SVG, native PDF, 2x PNG)
+python scripts/18_plot_coregnet_v7_figures.py
 ```

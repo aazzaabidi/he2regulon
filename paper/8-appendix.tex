@@ -1,29 +1,30 @@
-\section{Additional Stage~3 Sensitivity and Comparative Concept-Ablation Analyses}
+\section{Additional Stage~3 Sensitivity, $K$-Sweep, and Percentage-Based Concept-Ablation Analyses}
 \label{app:sensitivity}
 
-All sensitivity checks below originate from the exact same unified deterministic reference run as Table~\ref{tab:stage3_classification} (frozen float32 Phikon-v2 slide cache, a-priori $C = 0.25$ ElasticNet heads):
+All sensitivity analyses below originate from the exact same unified deterministic v7 reference run as Tables~\ref{tab:stage3_classification}--\ref{tab:stage3_drift} (frozen float32 Phikon-v2 slide cache, pure CCLE CoRegNet-COAD targets):
 \begin{itemize}
-    \item \emph{Excluding Fold~0 (Folds~1--4; $n = 419$, $65$ MSI-H, $35$ hospitals):} Because Fold~0 comprises a single large contributing center ($n = 171$; $156$ MSI-labeled), we re-evaluate pooled AUROC strictly across Folds~1--4. Model ordering persists unchanged: RNA-PCA CBM ($0.804$), random-regulon CBM ($0.779$), nested-CV linear probe ($0.771$), CollecTRI TF-only CBM ($0.769$), fixed linear probe ($0.738$), $100$-D image PCA ($0.700$), $3$-seed raw ABMIL ($0.665$), and MeanPool-MLP ($0.625$).
-    \item \emph{Hospital-level macro-AUROC ($11$ TCGA centers with $\ge 2$ MSI-H and $\ge 2$ MSS):} Within individual hospitals (high per-site dispersion due to small sample sizes), $3$-seed ABMIL averages $0.790 \pm 0.096$, closely matching CollecTRI TF-only ($0.809 \pm 0.073$), nested-CV linear probing ($0.815 \pm 0.121$), fixed linear probing ($0.792 \pm 0.114$), random-regulon ($0.787 \pm 0.118$), and RNA-PCA ($0.839 \pm 0.073$). This confirms that raw ABMIL's lower pooled TCGA AUROC ($0.674$) stems from cross-hospital logit drift rather than inferior within-hospital discrimination.
-    \item \emph{Unified $C = 0.25$ concept-pool sweep ($K \in \{25, 50, 75, 100\}$):} Active CollecTRI concepts scale from $19.8$ to $36.8$, $49.8$, and $64.0$, yielding TCGA pooled AUROCs of $0.757, 0.796, 0.787, 0.785$ and external CPTAC-2 ensemble AUROCs of $0.923, 0.929, 0.918, 0.936$ (single-fold means $0.900, 0.908, 0.897, 0.910$), showing lower TCGA accuracy at $K = 25$ and stable performance across $K \in [50, 100]$.
-    \item \emph{Comparative concept ablation across all three RNA bottlenecks (Table~\ref{tab:comparative_ablation}):} Zeroing the top-$10$ absolute-weight concepts per fold drops TCGA AUROC by $-0.283$ (CollecTRI), $-0.194$ (random-regulon), and $-0.308$ (RNA-PCA), confirming that steep top-$k$ ablation sensitivity is a generic mechanical property of sparse regularized linear heads rather than CollecTRI specificity. Because CollecTRI retains more visually predictable targets after inner-CV gating ($64.0$ vs.\ $18.8$ random and $7.0$ RNA-PCA), it exhibits lower sensitivity to random-$10$ concept removal ($-0.044$ vs.\ $-0.112$ and $-0.308$).
+    \item \emph{Excluding Fold~0 (Folds~1--4; $n = 419$, $65$ MSI-H, $35$ hospitals):} Removing single-center Fold~0 ($n = 171$; $156$ MSI-labeled) preserves model ordering unchanged: CoRegNet Lambert-$100$ ($0.818$), CoRegNet rank-Welch ($0.815$), CoRegNet nested-CV ($0.809$), CoRegNet TF-only $C = 0.25$ ($0.801$), RNA-PCA ($0.801$), random-CoRegNet ($0.791$), nested-CV direct probe ($0.783$), fixed direct probe ($0.768$), $100$-D image PCA ($0.700$), $3$-seed ABMIL log-loss ($0.704$) and AUROC-ES ($0.677$), MeanPool-MLP ($0.625$), and $7$-D image PCA ($0.422$).
+    \item \emph{Hospital-level macro-AUROC ($11$ TCGA centers with $\ge 2$ MSI-H and $\ge 2$ MSS):} Within individual hospitals, $3$-seed AUROC-ES ABMIL ($0.803 \pm 0.101$) and log-loss ABMIL ($0.804 \pm 0.107$) closely match CoRegNet TF-only ($0.806 \pm 0.098$), CoRegNet nested-CV ($0.841 \pm 0.086$), $20$-module CBM ($0.834 \pm 0.076$), RNA-PCA ($0.831 \pm 0.085$), and nested-CV probing ($0.829 \pm 0.115$), confirming that raw ABMIL's lower pooled TCGA AUROC ($0.681$) stems from cross-hospital logit drift rather than inferior within-hospital discrimination.
+    \item \emph{Monotonic concept-pool sweep ($K \in \{25, 50, 75, 100\}$, unified $C = 0.25$):} Active CoRegNet TFs scale from $20.2$ to $39.6$, $55.6$, and $75.4$, yielding monotonically improving TCGA pooled AUROCs of $0.776, 0.796, 0.799, 0.799$ and external CPTAC-2 ensemble AUROCs of $0.899, 0.941, 0.940, 0.929$ (single-fold means $0.864, 0.902, 0.904, 0.895$), peaking at $K = 50\text{--}75$ on CPTAC-2 and saturating cleanly across $K \in [50, 100]$ on TCGA.
+    \item \emph{Percentage-based comparative concept ablation ($10\%$, $25\%$, $50\%$ of active concepts; Table~\ref{tab:comparative_ablation}):} Comparing proportional ablations across bottlenecks of differing active dimensionality ($75.4$ CoRegNet, $19.4$ random-CoRegNet, $7.6$ RNA-PCA) shows that zeroing the top $10\%$ / $25\%$ / $50\%$ absolute-weight concepts drops TCGA AUROC by $-0.159 / -0.300 / -0.288$ in CoRegNet, $-0.168 / -0.246 / -0.324$ in RNA-PCA, and $-0.047 / -0.140 / -0.335$ in random-CoRegNet, whereas zeroing random $10\%$ / $25\%$ drops AUROC by only $-0.018 / -0.034$ (CoRegNet), $-0.017 / -0.040$ (RNA-PCA), and $-0.007 / -0.023$ (random-CoRegNet), and bottom-$10\%/25\%$ removal produces near-zero change ($|\Delta| \le 0.002$). Steep top-percentage ablation sensitivity is therefore a shared mechanical property of sparse linear heads across all RNA-supervised representations.
 \end{itemize}
 
 \begin{table}[pos=tb]
 \centering
-\caption{Unified comparative concept-ablation sensitivity ($k = 10, 20$), weight concentration ($\ell_1 / \ell_2$ norm share), single-fold CPTAC-2 AUROC, and label-free site-$z$ recalibration from the exact same reference run as Table~\ref{tab:stage3_classification} (unified $C = 0.25$ head).}
+\caption{Percentage-based comparative concept ablation ($10\%$, $25\%$, $50\%$ of active concepts), weight concentration ($\ell_1 / \ell_2$ norm share), single-fold CPTAC-2 AUROC, and label-free site-$z$ recalibration from the unified v7 reference run (MSI-H, $C = 0.25$ head).}
 \label{tab:comparative_ablation}
 \renewcommand{\arraystretch}{1.12}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccc@{}}
+\begin{tabular}{@{}lccccccccc@{}}
 \toprule
-\textbf{Model (Unified Run)} & \textbf{Active $K$} & \textbf{TCGA Pooled} & \textbf{Site-$z$ (no lbl)} & \textbf{CPTAC Ens. (Indiv.)} & \textbf{Top-10 $\ell_1$/$\ell_2$} & \textbf{Top-10 $\Delta$ (TCGA)} & \textbf{Rnd-10 $\Delta$ (TCGA)} & \textbf{Top-20 $\Delta$ (TCGA)} \\
+\textbf{Model (Unified v7 Run)} & \textbf{Active $K$} & \textbf{TCGA} & \textbf{Site-$z$} & \textbf{CPTAC Ens.\ (Indiv.)} & \textbf{Top-10\% $\ell_1$/$\ell_2$} & \textbf{Top-10\% $\Delta$} & \textbf{Rnd-10\% $\Delta$} & \textbf{Top-25\% $\Delta$} & \textbf{Top-50\% $\Delta$} \\
 \midrule
-CollecTRI TF-Only CBM & 64.0 & 0.785 & 0.784 & 0.936 ($0.910 \pm 0.018$) & 50.0\% / 83.8\% & $-0.283$ & $-0.044$ & $-0.369$ \\
-Random-Regulon CBM & 18.8 & 0.787 & 0.781 & 0.929 ($0.900 \pm 0.023$) & 85.5\% / 97.7\% & $-0.194$ & $-0.112$ & $-0.283$ \\
-RNA-PCA CBM & 7.0 & 0.813 & 0.812 & 0.928 ($0.905 \pm 0.018$) & 100.0\% / 100.0\% & $-0.308$ & $-0.308$ & $-0.308$ \\
-Nested-CV Linear Probe & --- & 0.775 & 0.781 & 0.858 ($0.821 \pm 0.037$) & --- & --- & --- & --- \\
-Black-Box ABMIL (3 seeds) & --- & 0.674 & 0.754 & 0.933 ($0.909 \pm 0.009$) & --- & --- & --- & --- \\
+CoRegNet TF-Only CBM & 75.4 & 0.799 & 0.793 & 0.928 ($0.895 \pm 0.029$) & 41.0\% / 61.6\% & $-0.159$ & $-0.018$ & $-0.300$ & $-0.288$ \\
+Random-CoRegNet CBM & 19.4 & 0.784 & 0.780 & 0.929 ($0.905 \pm 0.012$) & 25.3\% / 40.0\% & $-0.047$ & $-0.007$ & $-0.140$ & $-0.335$ \\
+RNA-PCA CBM & 7.6 & 0.810 & 0.809 & 0.921 ($0.896 \pm 0.021$) & 41.3\% / 63.6\% & $-0.168$ & $-0.017$ & $-0.246$ & $-0.324$ \\
+Nested-CV Linear Probe & --- & 0.785 & 0.788 & 0.885 ($0.849 \pm 0.045$) & --- & --- & --- & --- & --- \\
+ABMIL (3 seeds, AUROC-ES) & --- & 0.681 & 0.752 & 0.929 ($0.906 \pm 0.018$) & --- & --- & --- & --- & --- \\
+ABMIL (3 seeds, Log-Loss) & --- & 0.711 & 0.759 & 0.933 (---) & --- & --- & --- & --- & --- \\
 \bottomrule
 \end{tabular}%
 }

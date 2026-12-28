@@ -1,97 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="424" viewBox="0 0 1220 424">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="560" viewBox="0 0 1360 560">
 <style>
   text { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; fill: #0F172A; }
-  .ptitle { font-size: 15px; font-weight: 700; }
-  .pbadge { font-size: 16px; font-weight: 800; }
-  .axis { font-size: 12.2px; fill: #1E293B; font-weight: 600; }
-  .tick { font-size: 11.2px; fill: #334155; }
-  .leg { font-size: 11.5px; fill: #0F172A; }
+  .ptitle { font-size: 16px; font-weight: 800; }
+  .axlbl  { font-size: 13px; font-weight: 700; fill: #334155; }
+  .tick   { font-size: 12px; fill: #475569; }
+  .val    { font-size: 11.5px; font-weight: 700; }
 </style>
-<rect width="1220" height="424" fill="#FFFFFF"/>
-<rect x="24" y="16" width="576" height="392" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
-<rect x="24" y="16" width="576" height="32" rx="10" fill="#2563EB" fill-opacity="0.10"/>
-<text x="38" y="37" class="pbadge">a</text>
-<text x="58" y="37" class="ptitle">Site-Disjoint, MSI-Balanced 5-Fold CV (TCGA-COAD/READ)</text>
-<rect x="88" y="72" width="482" height="256" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
-<line x1="88" y1="328.0" x2="570" y2="328.0" stroke="#E2E8F0" stroke-width="1"/>
-<text x="80" y="331.5" text-anchor="end" class="tick">0</text>
-<line x1="88" y1="264.0" x2="570" y2="264.0" stroke="#E2E8F0" stroke-width="1"/>
-<text x="80" y="267.5" text-anchor="end" class="tick">50</text>
-<line x1="88" y1="200.0" x2="570" y2="200.0" stroke="#E2E8F0" stroke-width="1"/>
-<text x="80" y="203.5" text-anchor="end" class="tick">100</text>
-<line x1="88" y1="136.0" x2="570" y2="136.0" stroke="#E2E8F0" stroke-width="1"/>
-<text x="80" y="139.5" text-anchor="end" class="tick">150</text>
-<line x1="88" y1="72.0" x2="570" y2="72.0" stroke="#E2E8F0" stroke-width="1"/>
-<text x="80" y="75.5" text-anchor="end" class="tick">200</text>
-<rect x="109.2" y="166.7" width="54" height="161.3" fill="#3B82F6" fill-opacity="0.85"/>
-<rect x="109.2" y="128.3" width="54" height="38.4" fill="#DC2626" fill-opacity="0.88"/>
-<rect x="109.2" y="109.1" width="54" height="19.2" fill="#CBD5E1"/>
-<text x="136.2" y="93.1" text-anchor="middle" class="tick" font-weight="700" fill="#1E293B">171 pts (1 TSS)</text>
-<text x="136.2" y="105.1" text-anchor="middle" class="tick" style="fill:#B91C1C;font-weight:700">MSI-H: 19.2%</text>
-<text x="136.2" y="344" text-anchor="middle" class="axis">Fold 0</text>
-<rect x="205.6" y="201.3" width="54" height="126.7" fill="#3B82F6" fill-opacity="0.85"/>
-<rect x="205.6" y="175.7" width="54" height="25.6" fill="#DC2626" fill-opacity="0.88"/>
-<rect x="205.6" y="168.0" width="54" height="7.7" fill="#CBD5E1"/>
-<text x="232.6" y="152.0" text-anchor="middle" class="tick" font-weight="700" fill="#1E293B">125 pts (2 TSS)</text>
-<text x="232.6" y="164.0" text-anchor="middle" class="tick" style="fill:#B91C1C;font-weight:700">MSI-H: 16.8%</text>
-<text x="232.6" y="344" text-anchor="middle" class="axis">Fold 1</text>
-<rect x="302.0" y="219.2" width="54" height="108.8" fill="#3B82F6" fill-opacity="0.85"/>
-<rect x="302.0" y="200.0" width="54" height="19.2" fill="#DC2626" fill-opacity="0.88"/>
-<rect x="302.0" y="194.9" width="54" height="5.1" fill="#CBD5E1"/>
-<text x="329.0" y="178.9" text-anchor="middle" class="tick" font-weight="700" fill="#1E293B">104 pts (9 TSS)</text>
-<text x="329.0" y="190.9" text-anchor="middle" class="tick" style="fill:#B91C1C;font-weight:700">MSI-H: 15.0%</text>
-<text x="329.0" y="344" text-anchor="middle" class="axis">Fold 2</text>
-<rect x="398.4" y="219.2" width="54" height="108.8" fill="#3B82F6" fill-opacity="0.85"/>
-<rect x="398.4" y="200.0" width="54" height="19.2" fill="#DC2626" fill-opacity="0.88"/>
-<rect x="398.4" y="193.6" width="54" height="6.4" fill="#CBD5E1"/>
-<text x="425.4" y="177.6" text-anchor="middle" class="tick" font-weight="700" fill="#1E293B">105 pts (16 TSS)</text>
-<text x="425.4" y="189.6" text-anchor="middle" class="tick" style="fill:#B91C1C;font-weight:700">MSI-H: 15.0%</text>
-<text x="425.4" y="344" text-anchor="middle" class="axis">Fold 3</text>
-<rect x="494.8" y="219.2" width="54" height="108.8" fill="#3B82F6" fill-opacity="0.85"/>
-<rect x="494.8" y="200.0" width="54" height="19.2" fill="#DC2626" fill-opacity="0.88"/>
-<rect x="494.8" y="194.9" width="54" height="5.1" fill="#CBD5E1"/>
-<text x="521.8" y="178.9" text-anchor="middle" class="tick" font-weight="700" fill="#1E293B">104 pts (9 TSS)</text>
-<text x="521.8" y="190.9" text-anchor="middle" class="tick" style="fill:#B91C1C;font-weight:700">MSI-H: 15.0%</text>
-<text x="521.8" y="344" text-anchor="middle" class="axis">Fold 4</text>
-<rect x="108" y="363" width="12" height="10" rx="2" fill="#DC2626"/>
-<text x="125" y="372" class="leg">MSI-H (n=95)</text>
-<rect x="238" y="363" width="12" height="10" rx="2" fill="#3B82F6"/>
-<text x="255" y="372" class="leg">MSS (n=480)</text>
-<rect x="368" y="363" width="12" height="10" rx="2" fill="#CBD5E1"/>
-<text x="385" y="372" class="leg">Unlabeled MSI (n=34)</text>
-<text x="44" y="200.0" text-anchor="middle" transform="rotate(-90 44 200.0)" class="axis">Number of Patients</text>
-<rect x="620" y="16" width="576" height="392" rx="10" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.2"/>
-<rect x="620" y="16" width="576" height="32" rx="10" fill="#0D9488" fill-opacity="0.10"/>
-<text x="634" y="37" class="pbadge">b</text>
-<text x="654" y="37" class="ptitle">Clinical Endpoints &amp; Anatomical Site Distribution</text>
-<text x="760" y="103" text-anchor="end" class="axis">TCGA MSI (n=575)</text>
-<rect x="770.0" y="84" width="64.8" height="28" fill="#DC2626" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="802.4" y="101.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">MSI-H 16.5%</text>
-<rect x="834.8" y="84" width="327.2" height="28" fill="#3B82F6" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="998.4" y="101.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">MSS 83.5%</text>
-<text x="760" y="159" text-anchor="end" class="axis">CPTAC MSI (n=105)</text>
-<rect x="770.0" y="140" width="89.6" height="28" fill="#DC2626" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="814.8" y="157.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">MSI-H 22.9%</text>
-<rect x="859.6" y="140" width="302.4" height="28" fill="#3B82F6" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="1010.8" y="157.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">MSS 77.1%</text>
-<text x="760" y="215" text-anchor="end" class="axis">TCGA Stage (n=494)</text>
-<rect x="770.0" y="196" width="164.3" height="28" fill="#D97706" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="852.1" y="213.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">III/IV 41.9%</text>
-<rect x="934.3" y="196" width="227.7" height="28" fill="#0D9488" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="1048.1" y="213.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">I/II 58.1%</text>
-<text x="760" y="271" text-anchor="end" class="axis">CPTAC Stage (n=106)</text>
-<rect x="770.0" y="252" width="192.3" height="28" fill="#D97706" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="866.2" y="269.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">III/IV 49.1%</text>
-<rect x="962.3" y="252" width="199.7" height="28" fill="#0D9488" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="1062.2" y="269.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">I/II 50.9%</text>
-<text x="760" y="327" text-anchor="end" class="axis">TCGA Site (n=609)</text>
-<rect x="770.0" y="308" width="115.9" height="28" fill="#7C3AED" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="827.9" y="325.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">Right 30%</text>
-<rect x="885.9" y="308" width="111.4" height="28" fill="#2563EB" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="941.5" y="325.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">Left 28%</text>
-<rect x="997.2" y="308" width="65.7" height="28" fill="#0D9488" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="1030.0" y="325.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">Rect 17%</text>
-<rect x="1062.9" y="308" width="99.1" height="28" fill="#94A3B8" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="1.2"/>
-<text x="1112.4" y="325.5" text-anchor="middle" class="tick" style="fill:#FFFFFF;font-weight:700">Unsp 25%</text>
-<text x="966.0" y="374" text-anchor="middle" class="axis">Cohort Proportion (%)</text>
+<rect width="1360" height="560" fill="#FFFFFF"/>
+<text x="28" y="34" class="ptitle">(A) TCGA-COAD/READ 5-Fold Site-Disjoint Splits (N = 609, 37 Hospitals)</text>
+<line x1="76" y1="478" x2="616" y2="478" stroke="#334155" stroke-width="1.5"/>
+<line x1="76" y1="68" x2="76" y2="478" stroke="#334155" stroke-width="1.5"/>
+<line x1="76" y1="478.0" x2="616" y2="478.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="66" y="482.0" text-anchor="end" class="tick">0</text>
+<line x1="76" y1="375.5" x2="616" y2="375.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="66" y="379.5" text-anchor="end" class="tick">50</text>
+<line x1="76" y1="273.0" x2="616" y2="273.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="66" y="277.0" text-anchor="end" class="tick">100</text>
+<line x1="76" y1="170.5" x2="616" y2="170.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="66" y="174.5" text-anchor="end" class="tick">150</text>
+<line x1="76" y1="68.0" x2="616" y2="68.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="66" y="72.0" text-anchor="end" class="tick">200</text>
+<text x="24" y="273.0" transform="rotate(-90 24 273.0)" text-anchor="middle" class="axlbl">Patients per Fold</text>
+<rect x="106" y="127.4" width="64" height="350.6" rx="5" fill="#1E3A8A" fill-opacity="0.88"/>
+<text x="138" y="105.4" text-anchor="middle" class="val" fill="#0F172A">n=171</text>
+<text x="138" y="120.4" text-anchor="middle" class="tick">1 TSS</text>
+<rect x="110" y="446.0" width="56" height="22" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="138" y="461.0" text-anchor="middle" class="val" fill="#0F766E">19.2%</text>
+<text x="138" y="500" text-anchor="middle" class="axlbl">Fold 0</text>
+<rect x="208" y="221.8" width="64" height="256.2" rx="5" fill="#2563EB" fill-opacity="0.88"/>
+<text x="240" y="199.8" text-anchor="middle" class="val" fill="#0F172A">n=125</text>
+<text x="240" y="214.8" text-anchor="middle" class="tick">2 TSS</text>
+<rect x="212" y="446.0" width="56" height="22" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="240" y="461.0" text-anchor="middle" class="val" fill="#0F766E">16.8%</text>
+<text x="240" y="500" text-anchor="middle" class="axlbl">Fold 1</text>
+<rect x="310" y="264.8" width="64" height="213.2" rx="5" fill="#2563EB" fill-opacity="0.88"/>
+<text x="342" y="242.8" text-anchor="middle" class="val" fill="#0F172A">n=104</text>
+<text x="342" y="257.8" text-anchor="middle" class="tick">9 TSS</text>
+<rect x="314" y="446.0" width="56" height="22" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="342" y="461.0" text-anchor="middle" class="val" fill="#0F766E">15.0%</text>
+<text x="342" y="500" text-anchor="middle" class="axlbl">Fold 2</text>
+<rect x="412" y="262.8" width="64" height="215.2" rx="5" fill="#2563EB" fill-opacity="0.88"/>
+<text x="444" y="240.8" text-anchor="middle" class="val" fill="#0F172A">n=105</text>
+<text x="444" y="255.8" text-anchor="middle" class="tick">16 TSS</text>
+<rect x="416" y="446.0" width="56" height="22" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="444" y="461.0" text-anchor="middle" class="val" fill="#0F766E">15.0%</text>
+<text x="444" y="500" text-anchor="middle" class="axlbl">Fold 3</text>
+<rect x="514" y="264.8" width="64" height="213.2" rx="5" fill="#2563EB" fill-opacity="0.88"/>
+<text x="546" y="242.8" text-anchor="middle" class="val" fill="#0F172A">n=104</text>
+<text x="546" y="257.8" text-anchor="middle" class="tick">9 TSS</text>
+<rect x="518" y="446.0" width="56" height="22" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="546" y="461.0" text-anchor="middle" class="val" fill="#0F766E">15.0%</text>
+<text x="546" y="500" text-anchor="middle" class="axlbl">Fold 4</text>
+<text x="346.0" y="526" text-anchor="middle" class="tick">Boxes inside bars show MSI-H prevalence (15.0%–19.2%); Fold 0 = single large site (TSS AA)</text>
+<text x="696" y="34" class="ptitle">(B) Harmonized DNA &amp; Pathologic Endpoint Prevalence (TCGA vs. CPTAC-2)</text>
+<line x1="746" y1="478" x2="1326" y2="478" stroke="#334155" stroke-width="1.5"/>
+<line x1="746" y1="68" x2="746" y2="478" stroke="#334155" stroke-width="1.5"/>
+<line x1="746" y1="478.0" x2="1326" y2="478.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="736" y="482.0" text-anchor="end" class="tick">0%</text>
+<line x1="746" y1="381.5" x2="1326" y2="381.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="736" y="385.5" text-anchor="end" class="tick">20%</text>
+<line x1="746" y1="285.1" x2="1326" y2="285.1" stroke="#E2E8F0" stroke-width="1"/>
+<text x="736" y="289.1" text-anchor="end" class="tick">40%</text>
+<line x1="746" y1="188.6" x2="1326" y2="188.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="736" y="192.6" text-anchor="end" class="tick">60%</text>
+<line x1="746" y1="92.1" x2="1326" y2="92.1" stroke="#E2E8F0" stroke-width="1"/>
+<text x="736" y="96.1" text-anchor="end" class="tick">80%</text>
+<text x="706" y="273.0" transform="rotate(-90 706 273.0)" text-anchor="middle" class="axlbl">Positive Prevalence (%)</text>
+<rect x="768" y="398.3" width="32" height="79.7" rx="4" fill="#2563EB"/>
+<text x="784" y="392.3" text-anchor="middle" class="val" fill="#1E3A8A">17%</text>
+<rect x="804" y="367.7" width="32" height="110.3" rx="4" fill="#0D9488"/>
+<text x="820" y="361.7" text-anchor="middle" class="val" fill="#0F766E">23%</text>
+<text x="802" y="498" text-anchor="middle" class="axlbl">MSI-H</text>
+<text x="802" y="514" text-anchor="middle" class="tick">95/575 | 24/105</text>
+<rect x="862" y="422.0" width="32" height="56.0" rx="4" fill="#2563EB"/>
+<text x="878" y="416.0" text-anchor="middle" class="val" fill="#1E3A8A">12%</text>
+<rect x="898" y="405.2" width="32" height="72.8" rx="4" fill="#0D9488"/>
+<text x="914" y="399.2" text-anchor="middle" class="val" fill="#0F766E">15%</text>
+<text x="896" y="498" text-anchor="middle" class="axlbl">BRAF_mut</text>
+<text x="896" y="514" text-anchor="middle" class="tick">60/517 | 16/106</text>
+<rect x="956" y="277.4" width="32" height="200.6" rx="4" fill="#2563EB"/>
+<text x="972" y="271.4" text-anchor="middle" class="val" fill="#1E3A8A">42%</text>
+<rect x="992" y="318.7" width="32" height="159.3" rx="4" fill="#0D9488"/>
+<text x="1008" y="312.7" text-anchor="middle" class="val" fill="#0F766E">33%</text>
+<text x="990" y="498" text-anchor="middle" class="axlbl">KRAS_mut</text>
+<text x="990" y="514" text-anchor="middle" class="tick">215/517 | 35/106</text>
+<rect x="1050" y="275.9" width="32" height="202.1" rx="4" fill="#2563EB"/>
+<text x="1066" y="269.9" text-anchor="middle" class="val" fill="#1E3A8A">42%</text>
+<rect x="1086" y="241.4" width="32" height="236.6" rx="4" fill="#0D9488"/>
+<text x="1102" y="235.4" text-anchor="middle" class="val" fill="#0F766E">49%</text>
+<text x="1084" y="498" text-anchor="middle" class="axlbl">Stage III/IV</text>
+<text x="1084" y="514" text-anchor="middle" class="tick">207/494 | 52/106</text>
+<rect x="1144" y="192.5" width="32" height="285.5" rx="4" fill="#2563EB"/>
+<text x="1160" y="186.5" text-anchor="middle" class="val" fill="#1E3A8A">59%</text>
+<rect x="1180" y="223.2" width="32" height="254.8" rx="4" fill="#0D9488"/>
+<text x="1196" y="217.2" text-anchor="middle" class="val" fill="#0F766E">53%</text>
+<text x="1178" y="498" text-anchor="middle" class="axlbl">TP53_mut</text>
+<text x="1178" y="514" text-anchor="middle" class="tick">306/517 | 56/106</text>
+<rect x="1238" y="127.2" width="32" height="350.8" rx="4" fill="#2563EB"/>
+<text x="1254" y="121.2" text-anchor="middle" class="val" fill="#1E3A8A">73%</text>
+<rect x="1274" y="118.5" width="32" height="359.5" rx="4" fill="#0D9488"/>
+<text x="1290" y="112.5" text-anchor="middle" class="val" fill="#0F766E">75%</text>
+<text x="1272" y="498" text-anchor="middle" class="axlbl">APC_mut</text>
+<text x="1272" y="514" text-anchor="middle" class="tick">376/517 | 79/106</text>
+<rect x="1096" y="74" width="14" height="14" rx="3" fill="#2563EB"/>
+<text x="1116" y="86" class="tick" style="font-weight:700">TCGA-COAD/READ</text>
+<rect x="1238" y="74" width="14" height="14" rx="3" fill="#0D9488"/>
+<text x="1258" y="86" class="tick" style="font-weight:700">CPTAC-2</text>
 </svg>
